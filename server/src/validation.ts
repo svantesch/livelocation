@@ -1,4 +1,4 @@
-import type { PositionInput } from './types.js'
+import type { PositionInput } from '../../shared/types.js'
 
 const MAX_NAME_LENGTH = 30
 

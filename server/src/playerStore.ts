@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Player, PositionInput } from "./types.js";
+import type { Player, PositionInput } from "../../shared/types.js";
 
 /** Spieler ohne Aktivität in dieser Zeit werden entfernt. */
 const PLAYER_TTL_MS = 10 * 60 * 1000;
