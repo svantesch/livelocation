@@ -26,6 +26,9 @@ coverage
 
 *.tsbuildinfo
 
+/.agents
+/.claude
+
 .eslintcache
 
 # Cypress

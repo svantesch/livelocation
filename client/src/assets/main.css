@@ -1,0 +1,161 @@
+/* Tokens aus DESIGN.md. Komponenten nutzen nur diese Variablen, keine festen Farbwerte. */
+:root {
+	--surface: #ecfcff;
+	--raised: #e6f4f1;
+	--ink: #0b1114;
+	--muted: #3a4f57;
+	--border: #5f858f;
+	--accent: #00a8cf;
+	--on-accent: #0b1114;
+	--soft: #7bdff2;
+	--hl: #9e5d9a;
+	--on-hl: #ffffff;
+	--link: #7a3f76;
+	--focus: #0b1114;
+
+	--font: 'Space Grotesk', system-ui, sans-serif;
+	--radius-control: 12px;
+	--radius-panel: 20px;
+	--control-height: 52px;
+
+	color-scheme: light;
+}
+
+.dark {
+	--surface: #0b1114;
+	--raised: #162126;
+	--ink: #ecfcff;
+	--muted: #b4cdd3;
+	--border: #5d7f89;
+	--link: #d9a3d5;
+	--focus: #7bdff2;
+
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not(.light) {
+		--surface: #0b1114;
+		--raised: #162126;
+		--ink: #ecfcff;
+		--muted: #b4cdd3;
+		--border: #5d7f89;
+		--link: #d9a3d5;
+		--focus: #7bdff2;
+
+		color-scheme: dark;
+	}
+}
+
+@media (min-width: 900px) {
+	:root {
+		--control-height: 44px;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	background: var(--surface);
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 1rem;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+ol {
+	margin: 0;
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+a {
+	color: var(--link);
+	text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+::selection {
+	background: var(--soft);
+	color: var(--on-accent);
+}
+
+/* Primär-Button aus DESIGN.md: volle Breite in Panels, 52 px (Handy) / 44 px (Desktop) hoch */
+.button-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: var(--control-height);
+	padding: 0 20px;
+	border: 0;
+	border-radius: var(--radius-control);
+	background: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+	cursor: pointer;
+	transition: filter 150ms ease-out;
+}
+
+.button-primary:hover {
+	filter: brightness(1.08);
+}
+
+.button-primary:active {
+	filter: brightness(0.94);
+}
+
+.button-primary:disabled {
+	cursor: progress;
+	opacity: 0.7;
+	filter: none;
+}
+
+/* Section-Label und Hinweistext aus der Typo-Tabelle */
+.section-label {
+	font-size: 0.75rem;
+	line-height: 1.33;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.hint {
+	font-size: 0.75rem;
+	line-height: 1.33;
+	letter-spacing: 0.01em;
+	color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}

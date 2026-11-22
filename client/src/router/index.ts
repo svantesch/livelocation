@@ -3,6 +3,15 @@ import MapView from '../views/MapView.vue'
 import PermissionView from '../views/PermissionView.vue'
 import LocationUnavailableView from '../views/LocationUnavailableView.vue'
 import PlayerDetailView from '../views/PlayerDetailView.vue'
+import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
+import { locationRedirect } from './locationRedirect'
+
+declare module 'vue-router' {
+	interface RouteMeta {
+		/** Route braucht freigegebenen Standort und einen Beitritt. */
+		requiresLocation?: boolean
+	}
+}
 
 const router = createRouter({
 	history: createWebHistory(import.meta.env.BASE_URL),
@@ -11,6 +20,7 @@ const router = createRouter({
 			path: '/',
 			name: 'map',
 			component: MapView,
+			meta: { requiresLocation: true },
 			children: [
 				{
 					path: 'player/:playerId',
@@ -30,6 +40,12 @@ const router = createRouter({
 			component: LocationUnavailableView,
 		},
 	],
+})
+
+// Erst auf die Antwort der Permissions-API warten, sonst blitzt beim Laden mit blockiertem Standort die Karte auf.
+router.beforeEach(async (to) => {
+	await useLocationPermissionStore().ready
+	return locationRedirect(to) ?? true
 })
 
 export default router

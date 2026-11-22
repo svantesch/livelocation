@@ -14,10 +14,9 @@ function orNull(value: number | null): number | null {
  * Jeder Aufruf startet einen eigenen GPS-Watch, deshalb nur an einer Stelle (MapView) aufrufen
  * und `position` von dort weiterreichen.
  */
-export function useGeolocation(): { position: Ref<PositionInput | null>; unavailable: Ref<boolean> } {
+export function useGeolocation(): { position: Ref<PositionInput | null> } {
 	const permission = useLocationPermissionStore()
 	const position = ref<PositionInput | null>(null)
-	const unavailable = ref(false)
 	let watchId: number | null = null
 
 	function onSuccess({ coords }: GeolocationPosition): void {
@@ -28,7 +27,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null>; unavail
 			heading: orNull(coords.heading),
 			accuracy: coords.accuracy,
 		}
-		unavailable.value = false
+		permission.setUnavailable(false)
 		permission.setStatus('granted')
 	}
 
@@ -42,7 +41,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null>; unavail
 		// Nicht ermittelbar oder Timeout: nur werten, solange es noch keine Position gibt,
 		// sonst bleibt die letzte Position (Firefox meldet bei Stillstand oft Timeouts).
 		if (position.value === null) {
-			unavailable.value = true
+			permission.setUnavailable(true)
 		}
 	}
 
@@ -77,5 +76,5 @@ export function useGeolocation(): { position: Ref<PositionInput | null>; unavail
 	start()
 	onScopeDispose(stop)
 
-	return { position, unavailable }
+	return { position }
 }

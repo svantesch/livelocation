@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { RouterView } from 'vue-router'
 import 'ol/ol.css'
 import { createMap } from '@/map/createMap'
+import { useGeolocation } from '@/composables/useGeolocation'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 
 const { position } = useGeolocation()
