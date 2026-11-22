@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
-import type { Player, PositionInput } from "../../shared/types.js";
+import { randomBytes, randomUUID } from "node:crypto";
+import type { JoinResponse, Player, PositionInput } from "../../shared/types.js";
 
 /** Spieler ohne Aktivität in dieser Zeit werden entfernt. */
 const PLAYER_TTL_MS = 10 * 60 * 1000;
@@ -8,6 +8,8 @@ const CLEANUP_INTERVAL_MS = 30_000;
 const SHARING_MAX_AGE_MS = 30_000;
 
 const players = new Map<string, Player>();
+/** Geheimes Token → Spieler-id. Die id ist öffentlich, nur das Token beweist, wer man ist. */
+const tokens = new Map<string, string>();
 
 export function listPlayers(): Player[] {
   return [...players.values()];
@@ -17,21 +19,28 @@ export function getPlayer(id: string): Player | undefined {
   return players.get(id);
 }
 
+/** Zu welchem Spieler gehört dieses Token? */
+export function playerIdForToken(token: string | undefined): string | undefined {
+  return token === undefined ? undefined : tokens.get(token);
+}
+
 /** Teilt der Spieler gerade seine Position, hat er also vor kurzem eine gesendet? */
 export function isSharing(id: string | undefined): boolean {
   const position = id === undefined ? undefined : players.get(id)?.position;
   return position != null && Date.now() - position.timestamp <= SHARING_MAX_AGE_MS;
 }
 
-export function addPlayer(name: string): Player {
+export function addPlayer(name: string): JoinResponse {
   const player: Player = {
     id: randomUUID(),
     name,
     position: null,
     joinedAt: Date.now(),
   };
+  const token = randomBytes(32).toString("base64url");
   players.set(player.id, player);
-  return player;
+  tokens.set(token, player.id);
+  return { player, token };
 }
 
 export function updatePosition(id: string, input: PositionInput): Player | undefined {
@@ -52,6 +61,11 @@ export function updatePosition(id: string, input: PositionInput): Player | undef
 }
 
 export function removePlayer(id: string): boolean {
+  for (const [token, playerId] of tokens) {
+    if (playerId === id) {
+      tokens.delete(token);
+    }
+  }
   return players.delete(id);
 }
 

@@ -47,7 +47,8 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 
 	function start(): void {
 		// watchPosition gibt die id synchron zurück, bevor ein Callback läuft. Das verhindert einen Doppelstart.
-		if (watchId !== null) {
+		// Im Hintergrund nicht orten, das spart Akku.
+		if (watchId !== null || document.visibilityState === 'hidden') {
 			return
 		}
 		watchId = navigator.geolocation.watchPosition(onSuccess, onError, OPTIONS)
@@ -73,8 +74,21 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 		},
 	)
 
+	// Tab im Hintergrund: Ortung pausieren, beim Zurückkommen wieder starten.
+	function onVisibilityChange(): void {
+		if (document.visibilityState === 'hidden') {
+			stop()
+		} else if (permission.status !== 'denied') {
+			start()
+		}
+	}
+	document.addEventListener('visibilitychange', onVisibilityChange)
+
 	start()
-	onScopeDispose(stop)
+	onScopeDispose(() => {
+		stop()
+		document.removeEventListener('visibilitychange', onVisibilityChange)
+	})
 
 	return { position }
 }

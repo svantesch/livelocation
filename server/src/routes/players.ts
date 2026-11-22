@@ -5,6 +5,7 @@ import {
 	getPlayer,
 	isSharing,
 	listPlayers,
+	playerIdForToken,
 	removePlayer,
 	updatePosition,
 } from '../playerStore.js'
@@ -12,14 +13,27 @@ import { isPositionInput, readName } from '../validation.js'
 
 export const playersRouter = Router()
 
+/** Nur der schmale Teil des Requests, damit `request.params` der jeweiligen Route typisiert bleibt. */
+interface TokenRequest {
+	header(name: string): string | undefined
+}
+
+/** Eigene Spieler-id aus dem geheimen Token, bei unbekanntem Token direkt 401. */
+function authenticate(request: TokenRequest, response: Response): string | undefined {
+	const id = playerIdForToken(request.header('X-Player-Token'))
+	if (id === undefined) {
+		response.status(401).json({ error: 'Unbekanntes oder fehlendes Token, bitte neu beitreten' })
+	}
+	return id
+}
+
 // Positionen anderer sieht nur, wer selbst gerade seine Position teilt.
-// Der Request-Typ ist bewusst schmal, damit `request.params` der jeweiligen Route typisiert bleibt.
-function requireSharing(
-	request: { header(name: string): string | undefined },
-	response: Response,
-	next: NextFunction,
-): void {
-	if (!isSharing(request.header('X-Player-Id'))) {
+function requireSharing(request: TokenRequest, response: Response, next: NextFunction): void {
+	const id = authenticate(request, response)
+	if (id === undefined) {
+		return
+	}
+	if (!isSharing(id)) {
 		response.status(403).json({ error: 'Position teilen, um andere Spieler zu sehen' })
 		return
 	}
@@ -39,6 +53,29 @@ playersRouter.post('/', (request, response) => {
 	response.status(201).json(addPlayer(name))
 })
 
+// Eigene Position und Verlassen gehen über /me, der Spieler ergibt sich aus dem Token.
+// Diese Routen stehen vor /:id, damit "me" nicht als id gelesen wird.
+playersRouter.put('/me/position', (request, response) => {
+	const id = authenticate(request, response)
+	if (id === undefined) {
+		return
+	}
+	if (!isPositionInput(request.body)) {
+		response.status(400).json({ error: 'lat und lng müssen gültige Koordinaten sein' })
+		return
+	}
+	response.json(updatePosition(id, request.body))
+})
+
+playersRouter.delete('/me', (request, response) => {
+	const id = authenticate(request, response)
+	if (id === undefined) {
+		return
+	}
+	removePlayer(id)
+	response.status(204).end()
+})
+
 playersRouter.get('/:id', requireSharing, (request, response) => {
 	const player = getPlayer(request.params.id)
 	if (!player) {
@@ -46,24 +83,4 @@ playersRouter.get('/:id', requireSharing, (request, response) => {
 		return
 	}
 	response.json(player)
-})
-
-playersRouter.put('/:id/position', (request, response) => {
-	if (!getPlayer(request.params.id)) {
-		response.status(404).json({ error: 'Spieler nicht gefunden' })
-		return
-	}
-	if (!isPositionInput(request.body)) {
-		response.status(400).json({ error: 'lat und lng müssen gültige Koordinaten sein' })
-		return
-	}
-	response.json(updatePosition(request.params.id, request.body))
-})
-
-playersRouter.delete('/:id', (request, response) => {
-	if (!removePlayer(request.params.id)) {
-		response.status(404).json({ error: 'Spieler nicht gefunden' })
-		return
-	}
-	response.status(204).end()
 })

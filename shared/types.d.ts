@@ -28,3 +28,10 @@ export interface Player {
 	/** Beitrittszeitpunkt als Unix-Zeit in Millisekunden */
 	joinedAt: number
 }
+
+/** Antwort auf den Beitritt: der eigene Spieler und ein geheimes Token. */
+export interface JoinResponse {
+	player: Player
+	/** Nur für den eigenen Client, wird nie an andere verteilt. Header `X-Player-Token`. */
+	token: string
+}

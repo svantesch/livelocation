@@ -1,4 +1,4 @@
-import type { Player, PositionInput } from '@shared/types'
+import type { JoinResponse, Player, PositionInput } from '@shared/types'
 
 const BASE_URL = '/api/players'
 
@@ -23,39 +23,39 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
 	return response
 }
 
-function jsonBody(method: string, body: unknown): RequestInit {
-	return {
-		method,
+/** Das geheime Token aus dem Beitritt beweist, wer fragt. Die Spieler-id allein reicht nicht. */
+function authHeaders(token: string): Record<string, string> {
+	return { 'X-Player-Token': token }
+}
+
+export async function joinGame(name: string): Promise<JoinResponse> {
+	const response = await request(BASE_URL, {
+		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body),
-	}
-}
-
-/** Header, mit dem der Server erkennt, wer fragt (nur wer seine Position teilt, sieht andere). */
-function asPlayer(ownId: string): RequestInit {
-	return { headers: { 'X-Player-Id': ownId } }
-}
-
-export async function joinGame(name: string): Promise<Player> {
-	const response = await request(BASE_URL, jsonBody('POST', { name }))
+		body: JSON.stringify({ name }),
+	})
 	return response.json()
 }
 
-export async function sendPosition(id: string, position: PositionInput): Promise<Player> {
-	const response = await request(`${BASE_URL}/${id}/position`, jsonBody('PUT', position))
+export async function sendPosition(token: string, position: PositionInput): Promise<Player> {
+	const response = await request(`${BASE_URL}/me/position`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+		body: JSON.stringify(position),
+	})
 	return response.json()
 }
 
-export async function fetchPlayers(ownId: string): Promise<Player[]> {
-	const response = await request(BASE_URL, asPlayer(ownId))
+export async function fetchPlayers(token: string): Promise<Player[]> {
+	const response = await request(BASE_URL, { headers: authHeaders(token) })
 	return response.json()
 }
 
-export async function fetchPlayer(ownId: string, id: string): Promise<Player> {
-	const response = await request(`${BASE_URL}/${id}`, asPlayer(ownId))
+export async function fetchPlayer(token: string, id: string): Promise<Player> {
+	const response = await request(`${BASE_URL}/${id}`, { headers: authHeaders(token) })
 	return response.json()
 }
 
-export async function leaveGame(id: string): Promise<void> {
-	await request(`${BASE_URL}/${id}`, { method: 'DELETE' })
+export async function leaveGame(token: string): Promise<void> {
+	await request(`${BASE_URL}/me`, { method: 'DELETE', headers: authHeaders(token) })
 }
