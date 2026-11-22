@@ -5,11 +5,11 @@ import 'ol/ol.css'
 import { createMap } from '@/map/createMap'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 
+const { position } = useGeolocation()
 const container = useTemplateRef<HTMLDivElement>('container')
 const { map, regionLayers } = createMap()
 const playerFocus = usePlayerFocusStore()
 
-// Grenzen nur zeigen, wenn ein Spieler fokussiert ist
 watch(
   () => playerFocus.isFocused,
   (visible) => regionLayers.setVisible(visible),
