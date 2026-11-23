@@ -5,6 +5,8 @@ import TileLayer from 'ol/layer/Tile'
 import TileWMS from 'ol/source/TileWMS'
 import { fromLonLat } from 'ol/proj'
 import { createRegionLayers } from './layers'
+import { createPlayerLayer } from './playerLayer'
+import type { PlayerLayer } from './playerLayer'
 
 const basemap = new TileLayer({
 	source: new TileWMS({
@@ -14,12 +16,14 @@ const basemap = new TileLayer({
 	}),
 })
 
-/** Erzeugt die Karte ohne Ziel-Element, das Ziel setzt die View mit `map.setTarget(...)`. */
-export function createMap(): { map: Map; regionLayers: LayerGroup } {
+/** Erzeugt die Karte ohne Ziel-Element, das Ziel setzt useOlMap mit `map.setTarget(...)`. */
+export function createMap(): { map: Map; regionLayers: LayerGroup; players: PlayerLayer } {
 	const regionLayers = createRegionLayers()
+	const players = createPlayerLayer()
 	const map = new Map({
-		layers: [basemap, regionLayers],
+		// Spieler-Marker als oberste Ebene
+		layers: [basemap, regionLayers, players.layer],
 		view: new View({ center: fromLonLat([13.405, 52.52]), zoom: 13 }),
 	})
-	return { map, regionLayers }
+	return { map, regionLayers, players }
 }
