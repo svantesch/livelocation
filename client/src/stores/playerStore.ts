@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Player, PositionInput } from '@shared/types'
+import type { Player, PositionInput, Region } from '@shared/types'
 import { joinGame } from '@/api/players'
 
 /** Ohne neue Meldung beim Server gilt ein Spieler danach als inaktiv (gleiche Grenze wie die Teilen-Regel des Servers). */
@@ -21,6 +21,8 @@ export interface PlayerEntry {
 	speed: number | null
 	/** Meter */
 	accuracy: number | null
+	/** Bundesland, Kreis, Gemeinde; `null`, solange unbekannt */
+	region: Region | null
 }
 
 export const usePlayerStore = defineStore('player', () => {
@@ -32,6 +34,8 @@ export const usePlayerStore = defineStore('player', () => {
 	const ownName = ref<string | null>(null)
 	/** Eigene Position direkt aus der Geolocation (aktueller als die Server-Kopie). */
 	const ownPosition = ref<PositionInput | null>(null)
+	/** Gebiet der eigenen Position (useOwnRegion), wird mit der Position mitgeschickt. */
+	const ownRegion = ref<Region | null>(null)
 	/** Server-Zeitstempel des letzten erfolgreichen eigenen Uploads. */
 	const ownTimestamp = ref<number | null>(null)
 	const players = ref<Player[]>([])
@@ -99,6 +103,7 @@ export const usePlayerStore = defineStore('player', () => {
 			lng: position.lng,
 			speed: position.speed ?? null,
 			accuracy: position.accuracy ?? null,
+			region: ownRegion.value,
 		}
 	})
 
@@ -121,6 +126,7 @@ export const usePlayerStore = defineStore('player', () => {
 						lng: player.position.lng,
 						speed: player.position.speed,
 						accuracy: player.position.accuracy,
+						region: player.position.region,
 					},
 				]
 			})
@@ -164,6 +170,10 @@ export const usePlayerStore = defineStore('player', () => {
 		ownPosition.value = position
 	}
 
+	function setOwnRegion(region: Region | null): void {
+		ownRegion.value = region
+	}
+
 	/** Antwort auf den eigenen Upload: Zeitstempel merken und Uhrenversatz zum Server neu messen. */
 	function recordOwnUpload(player: Player): void {
 		if (player.position === null) {
@@ -193,6 +203,7 @@ export const usePlayerStore = defineStore('player', () => {
 		ownId,
 		ownName,
 		ownPosition,
+		ownRegion,
 		token,
 		players,
 		loaded,
@@ -205,6 +216,7 @@ export const usePlayerStore = defineStore('player', () => {
 		entryById,
 		join,
 		setOwnPosition,
+		setOwnRegion,
 		recordOwnUpload,
 		receivePlayers,
 		forget,

@@ -55,6 +55,15 @@ export function updatePosition(id: string, input: PositionInput): Player | undef
     speed: input.speed ?? null,
     heading: input.heading ?? null,
     accuracy: input.accuracy ?? null,
+    // Gebiet nur mit den vier bekannten Feldern speichern, fremde Schlüssel fallen weg.
+    region: input.region
+      ? {
+          state: input.region.state,
+          district: input.region.district,
+          districtType: input.region.districtType,
+          municipality: input.region.municipality,
+        }
+      : null,
     timestamp: Date.now(),
   };
   return player;

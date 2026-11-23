@@ -61,7 +61,7 @@ playersRouter.put('/me/position', (request, response) => {
 		return
 	}
 	if (!isPositionInput(request.body)) {
-		response.status(400).json({ error: 'lat und lng müssen gültige Koordinaten sein' })
+		response.status(400).json({ error: 'Ungültige Position: lat/lng außerhalb des Bereichs oder Zusatzwerte bzw. region fehlerhaft' })
 		return
 	}
 	response.json(updatePosition(id, request.body))

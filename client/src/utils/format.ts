@@ -5,6 +5,11 @@ const MISSING = '–'
 const integer = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
 const degrees = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 5, maximumFractionDigits: 5 })
 
+/** Name oder „–“ */
+export function formatName(name: string | null | undefined): string {
+	return name ?? MISSING
+}
+
 /** „vor 3 s“, „vor 4 Min“, „vor 2 Std“ */
 export function formatAge(ms: number | null): string {
 	if (ms === null) {

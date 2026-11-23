@@ -8,6 +8,7 @@ import { mapControlsKey } from '@/composables/mapControls'
 import { useGeolocation } from '@/composables/useGeolocation'
 import { useLiveTracking } from '@/composables/useLiveTracking'
 import { useOlMap } from '@/composables/useOlMap'
+import { useOwnRegion } from '@/composables/useOwnRegion'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
 
@@ -17,6 +18,7 @@ const playerFocus = usePlayerFocusStore()
 const { position } = useGeolocation()
 useLiveTracking(position)
 watch(position, (next) => playerStore.setOwnPosition(next), { immediate: true })
+useOwnRegion()
 provide(mapControlsKey, useOlMap(container))
 </script>
 

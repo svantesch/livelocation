@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util'
-import type { JoinResponse, Player, PositionInput } from '../../../shared/types.js'
+import type { JoinResponse, Player, PositionInput, Region } from '../../../shared/types.js'
 import { PLACES } from './places.js'
 import type { Place } from './places.js'
+import { fetchRegion } from './region.js'
 
 /**
  * Dummy-Spieler für LiveLocation: treten über die REST-API bei und laufen um Orte in Schleswig-Holstein.
@@ -32,6 +33,10 @@ const REQUEST_TIMEOUT_MS = 5000
 const METERS_PER_DEGREE = 111_320
 const MIN_SPEED = 0.8
 const MAX_SPEED = 1.8
+/** Gebiet erst ab dieser Entfernung zur letzten Abfrage neu ermitteln (wie im Client). */
+const REGION_MIN_MOVE_METERS = 100
+/** Nach einem Fehler beim WFS frühestens so spät erneut fragen. */
+const REGION_RETRY_AFTER_MS = 30_000
 
 // ---- Optionen ----
 
@@ -171,6 +176,12 @@ interface Dummy {
 	/** Meter pro Sekunde */
 	speed: number
 	token: string | null
+	/** Bundesland, Kreis, Gemeinde; wird mit jeder Position mitgeschickt */
+	region: Region | null
+	/** Wo das Gebiet zuletzt ermittelt wurde */
+	regionAt: { lat: number; lng: number } | null
+	regionBusy: boolean
+	regionRetryAt: number
 	sends: number
 	/** Hört nach SILENT_AFTER_SENDS Positionen auf zu senden. */
 	goesSilent: boolean
@@ -212,6 +223,10 @@ function createDummy(name: string, home: Place, radius: number, goesSilent: bool
 		heading: random(0, 360),
 		speed: random(MIN_SPEED, MAX_SPEED),
 		token: null,
+		region: null,
+		regionAt: null,
+		regionBusy: false,
+		regionRetryAt: 0,
 		sends: 0,
 		goesSilent,
 	}
@@ -233,6 +248,52 @@ function step(dummy: Dummy, seconds: number, radius: number): void {
 	const next = moveBy(dummy, distance * Math.cos(toRadians(dummy.heading)), distance * Math.sin(toRadians(dummy.heading)))
 	dummy.lat = next.lat
 	dummy.lng = next.lng
+}
+
+// ---- Gebiet ----
+
+/** Ergebnisse pro gerundeter Position (etwa 110 × 65 m), gemeinsam für alle Dummies. */
+const regionCache = new Map<string, Region>()
+
+function regionKey(dummy: Dummy): string {
+	return `${dummy.lat.toFixed(3)},${dummy.lng.toFixed(3)}`
+}
+
+/**
+ * Gebiet im Hintergrund nachziehen, nur bei merklicher Bewegung; die Meldung wartet nicht darauf
+ * und schickt bis dahin das zuletzt bekannte Gebiet mit.
+ */
+async function refreshRegion(dummy: Dummy): Promise<void> {
+	if (dummy.regionBusy || Date.now() < dummy.regionRetryAt) {
+		return
+	}
+	if (dummy.regionAt) {
+		const { north, east } = offsetMeters({ name: '', ...dummy.regionAt }, dummy)
+		if (Math.hypot(north, east) < REGION_MIN_MOVE_METERS) {
+			return
+		}
+	}
+	const at = { lat: dummy.lat, lng: dummy.lng }
+	const key = regionKey(dummy)
+	let region = regionCache.get(key)
+	if (!region) {
+		dummy.regionBusy = true
+		try {
+			region = await fetchRegion(at.lat, at.lng)
+			regionCache.set(key, region)
+		} catch (error) {
+			dummy.regionRetryAt = Date.now() + REGION_RETRY_AFTER_MS
+			console.error(`${dummy.name}: Gebiet nicht ermittelbar (${error instanceof Error ? error.message : String(error)})`)
+			return
+		} finally {
+			dummy.regionBusy = false
+		}
+	}
+	if (dummy.region === null) {
+		console.log(`${dummy.name}: Gemeinde ${region.municipality ?? '–'}, ${region.state ?? '–'}`)
+	}
+	dummy.region = region
+	dummy.regionAt = at
 }
 
 // ---- Ablauf ----
@@ -288,6 +349,7 @@ async function main(): Promise<void> {
 			return
 		}
 		step(dummy, options.interval / 1000, options.radius)
+		void refreshRegion(dummy)
 		try {
 			if (dummy.token === null) {
 				const joined = await api.join(dummy.name)
@@ -299,6 +361,7 @@ async function main(): Promise<void> {
 				speed: dummy.speed,
 				heading: dummy.heading,
 				accuracy: Math.round(random(5, 25)),
+				region: dummy.region,
 			})
 			dummy.sends++
 			if (dummy.goesSilent && dummy.sends === SILENT_AFTER_SENDS) {

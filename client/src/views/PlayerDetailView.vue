@@ -4,7 +4,13 @@ import { useRoute } from 'vue-router'
 import { mapControlsKey } from '@/composables/mapControls'
 import { usePlayerNavigation } from '@/composables/usePlayerNavigation'
 import { usePlayerStore } from '@/stores/playerStore'
-import { formatAccuracy, formatAge, formatCoordinates, formatSpeed } from '@/utils/format'
+import {
+	formatAccuracy,
+	formatAge,
+	formatCoordinates,
+	formatName,
+	formatSpeed,
+} from '@/utils/format'
 
 const route = useRoute()
 const store = usePlayerStore()
@@ -76,11 +82,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 			<dl class="facts">
 				<div class="fact">
 					<dt>Bundesland</dt>
-					<dd>–</dd>
+					<dd>{{ formatName(entry.region?.state) }}</dd>
 				</div>
 				<div class="fact">
-					<dt>Landkreis</dt>
-					<dd>–</dd>
+					<dt>Gemeinde</dt>
+					<dd>{{ formatName(entry.region?.municipality) }}</dd>
 				</div>
 				<div class="fact fact--wide">
 					<dt>Koordinaten</dt>

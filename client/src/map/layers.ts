@@ -1,9 +1,8 @@
 import LayerGroup from 'ol/layer/Group'
 import VectorLayer from 'ol/layer/Vector'
 import { baseStyle, highlightStyle } from './styles'
+import { VG250_URL } from './vg250'
 import { createWfsSource } from './wfs'
-
-const VG250_URL = 'https://sgx.geodatenzentrum.de/wfs_vg250'
 
 /** Alle Region-Layer in einer Gruppe, anfangs unsichtbar. */
 export function createRegionLayers(): LayerGroup {

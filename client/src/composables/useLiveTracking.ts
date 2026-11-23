@@ -66,7 +66,8 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		sending = true
 		lastAttemptAt = Date.now()
 		try {
-			store.recordOwnUpload(await sendPosition(token, next))
+			// Das zuletzt ermittelte Gebiet (useOwnRegion) geht mit jeder Meldung mit.
+			store.recordOwnUpload(await sendPosition(token, { ...next, region: store.ownRegion }))
 			store.online = true
 			// Erst nach dem ersten erfolgreichen Senden abfragen, sonst käme sofort 403.
 			startPolling()
@@ -189,6 +190,17 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 			if (token === null) {
 				stopPolling()
 			} else if (position.value) {
+				queue(position.value)
+			}
+		},
+	)
+
+	// Die Meldung zur neuen Position geht raus, bevor die WFS-Abfrage das neue Gebiet liefert.
+	// Ändert es sich danach, sofort erneut senden statt bis zum nächsten Resend (10 s) zu warten.
+	watch(
+		() => store.ownRegion,
+		() => {
+			if (position.value) {
 				queue(position.value)
 			}
 		},
