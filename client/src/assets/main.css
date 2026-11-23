@@ -134,6 +134,31 @@ a {
 	filter: none;
 }
 
+/* Icon-Button aus DESIGN.md: 44×44, aria-label Pflicht */
+.icon-button {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: transparent;
+	color: var(--ink);
+	cursor: pointer;
+	transition: background-color 150ms ease-out;
+}
+
+.icon-button:hover {
+	background: var(--raised);
+}
+
+.icon-button svg {
+	width: 20px;
+	height: 20px;
+}
+
 /* Section-Label und Hinweistext aus der Typo-Tabelle */
 .section-label {
 	font-size: 0.75rem;

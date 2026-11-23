@@ -66,7 +66,7 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		sending = true
 		lastAttemptAt = Date.now()
 		try {
-			await sendPosition(token, next)
+			store.recordOwnUpload(await sendPosition(token, next))
 			store.online = true
 			// Erst nach dem ersten erfolgreichen Senden abfragen, sonst käme sofort 403.
 			startPolling()
@@ -123,7 +123,7 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 			if (generation !== pollGeneration) {
 				return
 			}
-			store.players = players
+			store.receivePlayers(players)
 			store.paused = false
 			store.online = true
 			pollDelay = POLL_INTERVAL_MS

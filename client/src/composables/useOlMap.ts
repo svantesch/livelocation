@@ -1,22 +1,44 @@
 import { onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
 import type { Ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { fromLonLat } from 'ol/proj'
-import type { PositionInput } from '@shared/types'
 import { createMap } from '@/map/createMap'
+import { prefersReducedMotion } from '@/map/motion'
 import { onColorSchemeChange } from '@/map/tokens'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
+import type { MapControls } from './mapControls'
+import { usePlayerNavigation } from './usePlayerNavigation'
+
+/** Beim Fokussieren mindestens so weit heranzoomen. */
+const FOCUS_MIN_ZOOM = 15
+const FOCUS_ANIMATION_MS = 400
 
 /**
  * Verbindet die OpenLayers-Karte mit Stores und Router:
  * Marker aus dem playerStore, Fokus aus dem playerFocusStore, Klick öffnet player-detail.
  */
-export function useOlMap(container: Ref<HTMLElement | null>, position: Ref<PositionInput | null>): void {
-	const router = useRouter()
+export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
+	const { openPlayer } = usePlayerNavigation()
 	const playerStore = usePlayerStore()
 	const playerFocus = usePlayerFocusStore()
 	const { map, regionLayers, players } = createMap()
+
+	/** Karte auf einen Spieler schwenken; `false`, solange es noch keinen Marker gibt. */
+	function flyTo(playerId: string): boolean {
+		const center = players.coordinateOf(playerId)
+		if (!center) {
+			return false
+		}
+		const view = map.getView()
+		const zoom = Math.max(view.getZoom() ?? FOCUS_MIN_ZOOM, FOCUS_MIN_ZOOM)
+		if (prefersReducedMotion()) {
+			view.setCenter(center)
+			view.setZoom(zoom)
+		} else {
+			view.animate({ center, zoom, duration: FOCUS_ANIMATION_MS })
+		}
+		return true
+	}
 
 	// Grenzen nur zeigen, wenn ein Spieler fokussiert ist
 	watch(
@@ -25,9 +47,27 @@ export function useOlMap(container: Ref<HTMLElement | null>, position: Ref<Posit
 		{ immediate: true },
 	)
 
+	// staleIds ändert sich mit der Uhr im Store, so werden Marker auch ohne neue Daten nach 30 s grau.
 	watch(
-		() => [playerStore.players, playerStore.ownId] as const,
-		([list, ownId]) => players.setPlayers(list, ownId),
+		() => [playerStore.players, playerStore.ownId, playerStore.staleIds] as const,
+		([list, ownId, staleIds]) => players.setPlayers(list, ownId, staleIds),
+		{ immediate: true },
+	)
+
+	// Eigener Marker aus der lokalen Position; beim ersten Fix einmal dorthin zentrieren,
+	// außer es ist schon ein Spieler fokussiert (Direktlink), dann gewinnt der.
+	let centered = false
+	watch(
+		[() => playerStore.ownPosition, () => playerStore.ownName],
+		([next, name]) => {
+			players.setSelf(next, name)
+			if (next && !centered) {
+				centered = true
+				if (!playerFocus.isFocused) {
+					map.getView().setCenter(fromLonLat([next.lng, next.lat]))
+				}
+			}
+		},
 		{ immediate: true },
 	)
 
@@ -37,15 +77,16 @@ export function useOlMap(container: Ref<HTMLElement | null>, position: Ref<Posit
 		{ immediate: true },
 	)
 
-	// Eigener Marker aus der lokalen Position; beim ersten Fix einmal dorthin zentrieren.
-	let centered = false
+	// Zum fokussierten Spieler schwenken, einmal pro Fokus. Beim Direktlink gibt es den Marker
+	// erst nach der ersten Abfrage, deshalb auch auf neue Daten reagieren.
+	let flownTo: string | null = null
 	watch(
-		[position, () => playerStore.ownName],
-		([next, name]) => {
-			players.setSelf(next, name)
-			if (next && !centered) {
-				centered = true
-				map.getView().setCenter(fromLonLat([next.lng, next.lat]))
+		[() => playerFocus.focusedPlayerId, () => playerStore.players, () => playerStore.ownPosition],
+		([id]) => {
+			if (id === null) {
+				flownTo = null
+			} else if (id !== flownTo && flyTo(id)) {
+				flownTo = id
 			}
 		},
 		{ immediate: true },
@@ -54,7 +95,7 @@ export function useOlMap(container: Ref<HTMLElement | null>, position: Ref<Posit
 	map.on('singleclick', (event) => {
 		const playerId = players.playerIdAt(map, event.pixel)
 		if (playerId) {
-			void router.push({ name: 'player-detail', params: { playerId } })
+			openPlayer(playerId)
 		}
 	})
 
@@ -84,4 +125,10 @@ export function useOlMap(container: Ref<HTMLElement | null>, position: Ref<Posit
 		stopColorListener()
 		players.dispose()
 	})
+
+	return {
+		centerOnPlayer: (playerId) => {
+			flyTo(playerId)
+		},
+	}
 }

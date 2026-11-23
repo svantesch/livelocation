@@ -1,7 +1,27 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Player } from '@shared/types'
+import type { Player, PositionInput } from '@shared/types'
 import { joinGame } from '@/api/players'
+
+/** Ohne neue Meldung beim Server gilt ein Spieler danach als inaktiv (gleiche Grenze wie die Teilen-Regel des Servers). */
+export const STALE_AFTER_MS = 30_000
+const TICK_MS = 1000
+
+/** Ein Eintrag der Spielerliste bzw. des Detail-Panels, fertig für die Anzeige. */
+export interface PlayerEntry {
+	id: string
+	name: string
+	isSelf: boolean
+	live: boolean
+	/** Millisekunden seit der letzten Meldung beim Server, `null` wenn unbekannt. */
+	ageMs: number | null
+	lat: number
+	lng: number
+	/** Meter pro Sekunde */
+	speed: number | null
+	/** Meter */
+	accuracy: number | null
+}
 
 export const usePlayerStore = defineStore('player', () => {
 	/** Eigene öffentliche id, zum Erkennen des eigenen Eintrags in `players`. */
@@ -10,12 +30,129 @@ export const usePlayerStore = defineStore('player', () => {
 	const token = ref<string | null>(null)
 	/** Eigener Anzeigename, für den eigenen Marker. */
 	const ownName = ref<string | null>(null)
+	/** Eigene Position direkt aus der Geolocation (aktueller als die Server-Kopie). */
+	const ownPosition = ref<PositionInput | null>(null)
+	/** Server-Zeitstempel des letzten erfolgreichen eigenen Uploads. */
+	const ownTimestamp = ref<number | null>(null)
 	const players = ref<Player[]>([])
+	/** Es kam schon mindestens eine Spielerliste vom Server. */
+	const loaded = ref(false)
 	/** Der Server schickt keine Daten, weil die eigene Position älter als 30 s ist (403). */
 	const paused = ref(false)
 	/** Der Server ist erreichbar. */
 	const online = ref(true)
 
+	// ---- Uhr ----
+	// Ein computed rechnet nur neu, wenn sich reaktive Daten ändern; Date.now() ist nicht reaktiv.
+	// Ohne diese Uhr bliebe ein Spieler, der aufhört zu senden, für immer „live“.
+	const now = ref(Date.now())
+	/** Server-Uhr minus Browser-Uhr, gemessen an der Antwort auf den eigenen Upload. */
+	const clockOffset = ref(0)
+	let timer: ReturnType<typeof setInterval> | undefined
+
+	function startClock(): void {
+		now.value = Date.now()
+		timer ??= setInterval(() => {
+			now.value = Date.now()
+		}, TICK_MS)
+	}
+
+	function stopClock(): void {
+		clearInterval(timer)
+		timer = undefined
+	}
+
+	// Im Hintergrund nicht ticken, beim Zurückkommen sofort aktualisieren.
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'hidden') {
+			stopClock()
+		} else {
+			startClock()
+		}
+	})
+	if (document.visibilityState === 'visible') {
+		startClock()
+	}
+
+	function ageOf(timestamp: number | null): number | null {
+		return timestamp === null ? null : Math.max(0, now.value + clockOffset.value - timestamp)
+	}
+
+	function isFresh(age: number | null): boolean {
+		return age !== null && age <= STALE_AFTER_MS
+	}
+
+	// ---- Abgeleitete Daten ----
+	const selfEntry = computed<PlayerEntry | null>(() => {
+		const position = ownPosition.value
+		if (ownId.value === null || position === null) {
+			return null
+		}
+		const age = ageOf(ownTimestamp.value)
+		return {
+			id: ownId.value,
+			name: ownName.value ?? '',
+			isSelf: true,
+			live: isFresh(age),
+			ageMs: age,
+			lat: position.lat,
+			lng: position.lng,
+			speed: position.speed ?? null,
+			accuracy: position.accuracy ?? null,
+		}
+	})
+
+	/** Andere Spieler mit Position: erst live, dann inaktiv, jeweils alphabetisch, damit nichts springt. */
+	const otherEntries = computed<PlayerEntry[]>(() =>
+		players.value
+			.flatMap((player): PlayerEntry[] => {
+				if (player.position === null || player.id === ownId.value) {
+					return []
+				}
+				const age = ageOf(player.position.timestamp)
+				return [
+					{
+						id: player.id,
+						name: player.name,
+						isSelf: false,
+						live: isFresh(age),
+						ageMs: age,
+						lat: player.position.lat,
+						lng: player.position.lng,
+						speed: player.position.speed,
+						accuracy: player.position.accuracy,
+					},
+				]
+			})
+			.sort(
+				(a, b) =>
+					Number(b.live) - Number(a.live) ||
+					a.name.localeCompare(b.name, 'de') ||
+					a.id.localeCompare(b.id),
+			),
+	)
+
+	/** Liste für die Anzeige: eigener Spieler zuerst. */
+	const entries = computed<PlayerEntry[]>(() =>
+		selfEntry.value ? [selfEntry.value, ...otherEntries.value] : otherEntries.value,
+	)
+
+	/** Zähler nur für die anderen. */
+	const counts = computed(() => {
+		const live = otherEntries.value.filter((entry) => entry.live).length
+		return { live, inactive: otherEntries.value.length - live }
+	})
+
+	/** ids der anderen Spieler, die gerade als inaktiv gelten (für die Marker). */
+	const staleIds = computed<ReadonlySet<string>>(
+		() => new Set(otherEntries.value.filter((entry) => !entry.live).map((entry) => entry.id)),
+	)
+
+	function entryById(id: string): PlayerEntry | null {
+		return entries.value.find((entry) => entry.id === id) ?? null
+	}
+
+	// ---- Aktionen ----
 	async function join(name: string): Promise<void> {
 		const joined = await joinGame(name)
 		token.value = joined.token
@@ -23,13 +160,53 @@ export const usePlayerStore = defineStore('player', () => {
 		ownName.value = joined.player.name
 	}
 
+	function setOwnPosition(position: PositionInput | null): void {
+		ownPosition.value = position
+	}
+
+	/** Antwort auf den eigenen Upload: Zeitstempel merken und Uhrenversatz zum Server neu messen. */
+	function recordOwnUpload(player: Player): void {
+		if (player.position === null) {
+			return
+		}
+		now.value = Date.now()
+		clockOffset.value = player.position.timestamp - now.value
+		ownTimestamp.value = player.position.timestamp
+	}
+
+	function receivePlayers(list: Player[]): void {
+		players.value = list
+		loaded.value = true
+	}
+
 	/** Beitritt verwerfen (z. B. Server kennt das Token nach einem Neustart nicht mehr). */
 	function forget(): void {
 		ownId.value = null
 		token.value = null
 		ownName.value = null
+		ownTimestamp.value = null
 		players.value = []
+		loaded.value = false
 	}
 
-	return { ownId, ownName, token, players, paused, online, join, forget }
+	return {
+		ownId,
+		ownName,
+		ownPosition,
+		token,
+		players,
+		loaded,
+		paused,
+		online,
+		now,
+		entries,
+		counts,
+		staleIds,
+		entryById,
+		join,
+		setOwnPosition,
+		recordOwnUpload,
+		receivePlayers,
+		forget,
+	}
 })

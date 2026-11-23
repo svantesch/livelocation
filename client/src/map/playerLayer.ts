@@ -8,13 +8,12 @@ import type { Pixel } from 'ol/pixel'
 import { fromLonLat } from 'ol/proj'
 import VectorSource from 'ol/source/Vector'
 import type { Player, PositionInput } from '@shared/types'
+import { prefersReducedMotion } from './motion'
 import { createPlayerStyle } from './playerStyles'
 import { readMapColors } from './tokens'
 
 /** Feature-id des eigenen Markers; die eigene Spieler-id wird beim Klick eingesetzt. */
 const SELF_ID = 'self'
-/** Ohne neuen Zeitstempel so lange gilt ein Spieler als veraltet (wie die Teilen-Regel des Servers). */
-const STALE_AFTER_MS = 30_000
 const MIN_ANIMATION_MS = 100
 const MAX_ANIMATION_MS = 1000
 /** Weiter als das wird gesprungen statt animiert (in Web-Mercator-Metern, grob genug). */
@@ -29,23 +28,21 @@ interface Track {
 	duration: number
 	/** Browser-Zeit des letzten Updates, bestimmt die nächste Animationsdauer. */
 	lastUpdate: number
-	/** Letzter Server-Zeitstempel und wann (Browser-Zeit) er sich zuletzt geändert hat. */
+	/** Letzter Server-Zeitstempel; nur ein neuer startet eine Animation. */
 	lastTimestamp: number | null
-	lastChange: number
 }
 
 export interface PlayerLayer {
 	layer: VectorLayer
-	setPlayers(players: Player[], ownId: string | null): void
+	/** `staleIds`: inaktive Spieler (aus dem playerStore), sie werden ausgegraut. */
+	setPlayers(players: Player[], ownId: string | null, staleIds: ReadonlySet<string>): void
 	setSelf(position: PositionInput | null, name: string | null): void
 	setFocused(id: string | null): void
 	playerIdAt(map: Map, pixel: Pixel): string | null
+	/** Zielposition eines Markers (eigener Spieler über seine id), `null` ohne Marker. */
+	coordinateOf(playerId: string): Coordinate | null
 	refreshColors(): void
 	dispose(): void
-}
-
-function prefersReducedMotion(): boolean {
-	return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function toMap(position: { lat: number; lng: number }): Coordinate {
@@ -60,7 +57,7 @@ function distance(a: Coordinate, b: Coordinate): number {
 	return Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)
 }
 
-/** Layer mit allen Spieler-Markern, inklusive Animation und Ausgrauen veralteter Positionen. */
+/** Layer mit allen Spieler-Markern, inklusive Animation und Ausgrauen inaktiver Spieler. */
 export function createPlayerLayer(): PlayerLayer {
 	const source = new VectorSource()
 	const layer = new VectorLayer({ source, style: createPlayerStyle(readMapColors()) })
@@ -129,7 +126,6 @@ export function createPlayerLayer(): PlayerLayer {
 			duration: 0,
 			lastUpdate: now,
 			lastTimestamp: null,
-			lastChange: now,
 		}
 		tracks.set(id, track)
 		return track
@@ -147,9 +143,8 @@ export function createPlayerLayer(): PlayerLayer {
 		return focusedId !== null && (featureId === focusedId || (featureId === SELF_ID && focusedId === ownId))
 	}
 
-	function setPlayers(players: Player[], nextOwnId: string | null): void {
+	function setPlayers(players: Player[], nextOwnId: string | null, staleIds: ReadonlySet<string>): void {
 		ownId = nextOwnId
-		const now = performance.now()
 		const seen = new Set<string>()
 		for (const player of players) {
 			if (player.position === null || player.id === ownId) {
@@ -163,12 +158,9 @@ export function createPlayerLayer(): PlayerLayer {
 			} else if (player.position.timestamp !== track.lastTimestamp) {
 				moveTo(track, target)
 			}
-			if (player.position.timestamp !== track.lastTimestamp) {
-				track.lastTimestamp = player.position.timestamp
-				track.lastChange = now
-			}
+			track.lastTimestamp = player.position.timestamp
 			track.feature.set('name', player.name)
-			track.feature.set('stale', now - track.lastChange > STALE_AFTER_MS)
+			track.feature.set('stale', staleIds.has(player.id))
 		}
 		for (const id of [...tracks.keys()]) {
 			if (id !== SELF_ID && !seen.has(id)) {
@@ -236,6 +228,11 @@ export function createPlayerLayer(): PlayerLayer {
 		return hit ?? null
 	}
 
+	function coordinateOf(playerId: string): Coordinate | null {
+		const track = tracks.get(playerId === ownId ? SELF_ID : playerId)
+		return track ? [...track.to] : null
+	}
+
 	function refreshColors(): void {
 		layer.setStyle(createPlayerStyle(readMapColors()))
 	}
@@ -247,5 +244,5 @@ export function createPlayerLayer(): PlayerLayer {
 		}
 	}
 
-	return { layer, setPlayers, setSelf, setFocused, playerIdAt, refreshColors, dispose }
+	return { layer, setPlayers, setSelf, setFocused, playerIdAt, coordinateOf, refreshColors, dispose }
 }
