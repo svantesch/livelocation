@@ -21,7 +21,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 	const { openPlayer } = usePlayerNavigation()
 	const playerStore = usePlayerStore()
 	const playerFocus = usePlayerFocusStore()
-	const { map, regionLayers, players } = createMap()
+	const { map, regions, players } = createMap()
 
 	/** Karte auf einen Spieler schwenken; `false`, solange es noch keinen Marker gibt. */
 	function flyTo(playerId: string): boolean {
@@ -39,13 +39,6 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 		}
 		return true
 	}
-
-	// Grenzen nur zeigen, wenn ein Spieler fokussiert ist
-	watch(
-		() => playerFocus.isFocused,
-		(visible) => regionLayers.setVisible(visible),
-		{ immediate: true },
-	)
 
 	// staleIds ändert sich mit der Uhr im Store, so werden Marker auch ohne neue Daten nach 30 s grau.
 	watch(
@@ -92,6 +85,19 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 		{ immediate: true },
 	)
 
+	// Umriss des Gebiets (Bundesland, Kreis oder Gemeinde je nach Zoom), in dem der ausgewählte Spieler steht.
+	// Läuft nach den Marker-Watches, damit coordinateOf schon die neue Position kennt.
+	function updateOutline(): void {
+		const id = playerFocus.focusedPlayerId
+		regions.update(id === null ? null : players.coordinateOf(id), map.getView().getZoom())
+	}
+	watch(
+		[() => playerFocus.focusedPlayerId, () => playerStore.players, () => playerStore.ownPosition],
+		updateOutline,
+		{ immediate: true },
+	)
+	map.getView().on('change:resolution', updateOutline)
+
 	map.on('singleclick', (event) => {
 		const playerId = players.playerIdAt(map, event.pixel)
 		if (playerId) {
@@ -109,7 +115,10 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 		}
 	})
 
-	const stopColorListener = onColorSchemeChange(() => players.refreshColors())
+	const stopColorListener = onColorSchemeChange(() => {
+		players.refreshColors()
+		regions.refreshColors()
+	})
 
 	onMounted(() => {
 		if (container.value) {
