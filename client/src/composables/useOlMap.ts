@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
 import type { Ref } from 'vue'
+import type { Coordinate } from 'ol/coordinate'
+import { boundingExtent } from 'ol/extent'
 import { fromLonLat } from 'ol/proj'
 import { createMap } from '@/map/createMap'
 import { prefersReducedMotion } from '@/map/motion'
@@ -12,6 +14,9 @@ import { usePlayerNavigation } from './usePlayerNavigation'
 /** Beim Fokussieren mindestens so weit heranzoomen. */
 const FOCUS_MIN_ZOOM = 15
 const FOCUS_ANIMATION_MS = 400
+/** Klick auf ein Cluster zoomt höchstens so weit; stehen alle auf derselben Stelle, bleibt die Zahl. */
+const CLUSTER_MAX_ZOOM = 18
+const CLUSTER_PADDING_PX = 80
 
 /**
  * Verbindet die OpenLayers-Karte mit Stores und Router:
@@ -38,6 +43,16 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 			view.animate({ center, zoom, duration: FOCUS_ANIMATION_MS })
 		}
 		return true
+	}
+
+	/** Auf die Mitglieder eines Clusters zoomen, bis sie sich (wenn möglich) trennen. */
+	function zoomToCluster(coordinates: Coordinate[]): void {
+		const padding = Array<number>(4).fill(CLUSTER_PADDING_PX)
+		map.getView().fit(boundingExtent(coordinates), {
+			padding,
+			maxZoom: CLUSTER_MAX_ZOOM,
+			duration: prefersReducedMotion() ? undefined : FOCUS_ANIMATION_MS,
+		})
 	}
 
 	// staleIds ändert sich mit der Uhr im Store, so werden Marker auch ohne neue Daten nach 30 s grau.
@@ -99,9 +114,11 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 	map.getView().on('change:resolution', updateOutline)
 
 	map.on('singleclick', (event) => {
-		const playerId = players.playerIdAt(map, event.pixel)
-		if (playerId) {
-			openPlayer(playerId)
+		const hit = players.markerAt(map, event.pixel)
+		if (hit?.kind === 'player') {
+			openPlayer(hit.id)
+		} else if (hit?.kind === 'cluster') {
+			zoomToCluster(hit.coordinates)
 		}
 	})
 
@@ -111,7 +128,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 		}
 		const target = map.getTargetElement()
 		if (target) {
-			target.style.cursor = players.playerIdAt(map, event.pixel) ? 'pointer' : ''
+			target.style.cursor = players.markerAt(map, event.pixel) ? 'pointer' : ''
 		}
 	})
 

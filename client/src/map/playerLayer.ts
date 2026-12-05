@@ -3,13 +3,15 @@ import type Map from 'ol/Map'
 import type { Coordinate } from 'ol/coordinate'
 import Circle from 'ol/geom/Circle'
 import Point from 'ol/geom/Point'
+import LayerGroup from 'ol/layer/Group'
 import VectorLayer from 'ol/layer/Vector'
 import type { Pixel } from 'ol/pixel'
 import { fromLonLat } from 'ol/proj'
+import Cluster from 'ol/source/Cluster'
 import VectorSource from 'ol/source/Vector'
 import type { Player, PositionInput } from '@shared/types'
 import { prefersReducedMotion } from './motion'
-import { createPlayerStyle } from './playerStyles'
+import { clusterMembers, createPlayerStyles } from './playerStyles'
 import { readMapColors } from './tokens'
 
 /** Feature-id des eigenen Markers; die eigene Spieler-id wird beim Klick eingesetzt. */
@@ -19,6 +21,11 @@ const MAX_ANIMATION_MS = 1000
 /** Weiter als das wird gesprungen statt animiert (in Web-Mercator-Metern, grob genug). */
 const MAX_ANIMATED_DISTANCE = 1000
 const HIT_TOLERANCE_PX = 12
+/** Marker, deren Punkte näher als das beieinander liegen, werden zu einer Zahl zusammengefasst. */
+const CLUSTER_DISTANCE_PX = 40
+
+/** Was unter dem Mauszeiger liegt: ein einzelner Spieler oder ein Cluster mit den Positionen seiner Mitglieder. */
+export type MarkerHit = { kind: 'player'; id: string } | { kind: 'cluster'; coordinates: Coordinate[] }
 
 interface Track {
 	feature: Feature<Point>
@@ -33,12 +40,13 @@ interface Track {
 }
 
 export interface PlayerLayer {
-	layer: VectorLayer
+	/** Genauigkeitskreis, Cluster und der ausgewählte Spieler (in dieser Reihenfolge übereinander). */
+	layer: LayerGroup
 	/** `staleIds`: inaktive Spieler (aus dem playerStore), sie werden ausgegraut. */
 	setPlayers(players: Player[], ownId: string | null, staleIds: ReadonlySet<string>): void
 	setSelf(position: PositionInput | null, name: string | null): void
 	setFocused(id: string | null): void
-	playerIdAt(map: Map, pixel: Pixel): string | null
+	markerAt(map: Map, pixel: Pixel): MarkerHit | null
 	/** Zielposition eines Markers (eigener Spieler über seine id), `null` ohne Marker. */
 	coordinateOf(playerId: string): Coordinate | null
 	refreshColors(): void
@@ -57,10 +65,24 @@ function distance(a: Coordinate, b: Coordinate): number {
 	return Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)
 }
 
-/** Layer mit allen Spieler-Markern, inklusive Animation und Ausgrauen inaktiver Spieler. */
+/** Layer mit allen Spieler-Markern, inklusive Animation, Ausgrauen inaktiver Spieler und Clustern. */
 export function createPlayerLayer(): PlayerLayer {
-	const source = new VectorSource()
-	const layer = new VectorLayer({ source, style: createPlayerStyle(readMapColors()) })
+	const styles = createPlayerStyles(readMapColors())
+	/** Alle Spieler-Marker inklusive des eigenen; die Animation bewegt deren Geometrien. */
+	const source = new VectorSource<Feature<Point>>()
+	const accuracySource = new VectorSource<Feature<Circle>>()
+	// Die Cluster-Source rechnet bei jeder Änderung von `source` neu, also auch während der Animation.
+	// Der ausgewählte Spieler bleibt draußen und erscheint einzeln im Fokus-Layer.
+	const clusters = new Cluster<Feature<Point>>({
+		source,
+		distance: CLUSTER_DISTANCE_PX,
+		geometryFunction: (feature) => (feature.get('focused') === true ? null : (feature.getGeometry() ?? null)),
+	})
+	const accuracyLayer = new VectorLayer({ source: accuracySource, style: styles.accuracy })
+	// declutter: Namen, die sich überlagern würden, werden ausgeblendet (Punkte und Zahlen bleiben).
+	const clusterLayer = new VectorLayer({ source: clusters, style: styles.cluster, declutter: true })
+	const focusLayer = new VectorLayer({ source, style: styles.focused })
+	const layer = new LayerGroup({ layers: [accuracyLayer, clusterLayer, focusLayer] })
 	const tracks = new globalThis.Map<string, Track>()
 	let accuracy: Feature<Circle> | null = null
 	let ownId: string | null = null
@@ -173,7 +195,7 @@ export function createPlayerLayer(): PlayerLayer {
 		if (position === null) {
 			removeTrack(SELF_ID)
 			if (accuracy) {
-				source.removeFeature(accuracy)
+				accuracySource.removeFeature(accuracy)
 				accuracy = null
 			}
 			return
@@ -191,7 +213,7 @@ export function createPlayerLayer(): PlayerLayer {
 		const accuracyMeters = position.accuracy ?? null
 		if (accuracyMeters === null) {
 			if (accuracy) {
-				source.removeFeature(accuracy)
+				accuracySource.removeFeature(accuracy)
 				accuracy = null
 			}
 			return
@@ -201,8 +223,8 @@ export function createPlayerLayer(): PlayerLayer {
 		if (accuracy) {
 			accuracy.getGeometry()?.setRadius(radius)
 		} else {
-			accuracy = new Feature<Circle>({ geometry: new Circle(center, radius), kind: 'accuracy' })
-			source.addFeature(accuracy)
+			accuracy = new Feature<Circle>({ geometry: new Circle(center, radius) })
+			accuracySource.addFeature(accuracy)
 		}
 	}
 
@@ -213,17 +235,39 @@ export function createPlayerLayer(): PlayerLayer {
 		}
 	}
 
-	function playerIdAt(map: Map, pixel: Pixel): string | null {
+	/** Spieler-id eines Markers; der eigene Marker hat die feste Feature-id `self`. */
+	function playerIdOf(feature: Feature): string | null {
+		const id = feature.getId()
+		if (typeof id !== 'string') {
+			return null
+		}
+		return id === SELF_ID ? ownId : id
+	}
+
+	function markerAt(map: Map, pixel: Pixel): MarkerHit | null {
 		const hit = map.forEachFeatureAtPixel(
 			pixel,
-			(feature) => {
-				const id = feature.getId()
-				if (typeof id !== 'string') {
-					return undefined // Genauigkeitskreis hat keine id und ist nicht klickbar
+			(feature, hitLayer): MarkerHit | undefined => {
+				// Fokus-Layer: der Spieler selbst; Cluster-Layer: ein Cluster-Feature mit seinen Mitgliedern
+				const members = hitLayer === focusLayer && feature instanceof Feature ? [feature] : clusterMembers(feature)
+				const [first] = members
+				if (!first) {
+					return undefined
 				}
-				return id === SELF_ID ? ownId ?? undefined : id
+				if (members.length === 1) {
+					const id = playerIdOf(first)
+					return id === null ? undefined : { kind: 'player', id }
+				}
+				const coordinates = members.flatMap((member) => {
+					const geometry = member.getGeometry()
+					return geometry instanceof Point ? [geometry.getCoordinates()] : []
+				})
+				return { kind: 'cluster', coordinates }
 			},
-			{ layerFilter: (candidate) => candidate === layer, hitTolerance: HIT_TOLERANCE_PX },
+			{
+				layerFilter: (candidate) => candidate === clusterLayer || candidate === focusLayer,
+				hitTolerance: HIT_TOLERANCE_PX,
+			},
 		)
 		return hit ?? null
 	}
@@ -234,7 +278,10 @@ export function createPlayerLayer(): PlayerLayer {
 	}
 
 	function refreshColors(): void {
-		layer.setStyle(createPlayerStyle(readMapColors()))
+		const next = createPlayerStyles(readMapColors())
+		accuracyLayer.setStyle(next.accuracy)
+		clusterLayer.setStyle(next.cluster)
+		focusLayer.setStyle(next.focused)
 	}
 
 	function dispose(): void {
@@ -244,5 +291,5 @@ export function createPlayerLayer(): PlayerLayer {
 		}
 	}
 
-	return { layer, setPlayers, setSelf, setFocused, playerIdAt, coordinateOf, refreshColors, dispose }
+	return { layer, setPlayers, setSelf, setFocused, markerAt, coordinateOf, refreshColors, dispose }
 }
