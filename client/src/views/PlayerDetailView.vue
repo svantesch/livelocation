@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { mapControlsKey } from '@/composables/mapControls'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import { usePlayerNavigation } from '@/composables/usePlayerNavigation'
 import { usePlayerStore } from '@/stores/playerStore'
 import {
@@ -17,6 +18,17 @@ const store = usePlayerStore()
 const mapControls = inject(mapControlsKey, null)
 const { closePlayer } = usePlayerNavigation()
 const title = useTemplateRef<HTMLElement>('title')
+const root = useTemplateRef<HTMLElement>('root')
+
+// Handy hoch: Detail am Griff nach unten wischen schließt es (wie X/Esc, die Tastatur-Alternative).
+// Gezogen wird der umgebende Sheet-Container aus MapView, der die Höhe begrenzt und scrollt.
+const sheet = computed(() => root.value?.closest<HTMLElement>('.detail') ?? root.value)
+const { onPointerDown } = useSheetDrag(sheet, (direction) => {
+	if (direction === 'down') {
+		closePlayer()
+		return true // Sheet verschwindet, nicht erst auf volle Höhe zurückspringen
+	}
+})
 
 const playerId = computed(() => {
 	const id = route.params.playerId
@@ -58,8 +70,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-	<section class="player-detail" aria-labelledby="player-detail-title">
-		<span class="player-detail__grip" aria-hidden="true"></span>
+	<section ref="root" class="player-detail" aria-labelledby="player-detail-title">
+		<div class="player-detail__grip" aria-hidden="true" @pointerdown="onPointerDown">
+			<span class="player-detail__grip-bar"></span>
+		</div>
 		<header class="player-detail__head">
 			<div class="player-detail__heading">
 				<h2 id="player-detail-title" ref="title" class="player-detail__title" tabindex="-1">
@@ -127,8 +141,19 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 	padding: 12px 16px 16px;
 }
 
+/* Zieh-Fläche über die ganze Breite (Padding der Section ausgeglichen), sichtbar nur der Balken */
 .player-detail__grip {
-	align-self: center;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 32px;
+	margin: -12px -16px -8px;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.player-detail__grip-bar {
 	width: 40px;
 	height: 4px;
 	border-radius: 999px;

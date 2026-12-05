@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provide, useTemplateRef, watch } from 'vue'
+import { provide, ref, useTemplateRef, watch } from 'vue'
 import { RouterView } from 'vue-router'
 import 'ol/ol.css'
 import LiveStatus from '@/components/LiveStatus.vue'
@@ -9,6 +9,7 @@ import { useGeolocation } from '@/composables/useGeolocation'
 import { useLiveTracking } from '@/composables/useLiveTracking'
 import { useOlMap } from '@/composables/useOlMap'
 import { useOwnRegion } from '@/composables/useOwnRegion'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
 
@@ -20,12 +21,36 @@ useLiveTracking(position)
 watch(position, (next) => playerStore.setOwnPosition(next), { immediate: true })
 useOwnRegion()
 provide(mapControlsKey, useOlMap(container))
+
+// Handy hoch: Liste per Wischen am Griff ein- und ausklappen; der Griff ist zugleich der Button dafür.
+const panel = useTemplateRef<HTMLElement>('panel')
+const listCollapsed = ref(false)
+const listDrag = useSheetDrag(panel, (direction) => {
+	listCollapsed.value = direction === 'down'
+})
+
+function toggleList(): void {
+	// Nach einem Wisch hat onSwipe schon entschieden, der folgende click zählt nicht.
+	if (!listDrag.wasDragged()) {
+		listCollapsed.value = !listCollapsed.value
+	}
+}
 </script>
 
 <template>
 	<main class="layout" :class="{ 'is-detail-open': playerFocus.isFocused }">
-		<aside class="panel" aria-labelledby="app-title">
-			<span class="panel__grip" aria-hidden="true"></span>
+		<aside ref="panel" class="panel" :class="{ 'is-collapsed': listCollapsed }" aria-labelledby="app-title">
+			<button
+				type="button"
+				class="panel__grip"
+				aria-label="Personenliste"
+				:aria-expanded="!listCollapsed"
+				aria-controls="player-list"
+				@click="toggleList"
+				@pointerdown="listDrag.onPointerDown"
+			>
+				<span class="panel__grip-bar" aria-hidden="true"></span>
+			</button>
 			<header class="panel__head">
 				<h1 id="app-title" class="panel__title">Live Location</h1>
 			</header>
@@ -91,7 +116,6 @@ provide(mapControlsKey, useOlMap(container))
 .panel {
 	display: flex;
 	flex-direction: column;
-	padding-top: 12px;
 }
 
 .detail {
@@ -102,12 +126,41 @@ provide(mapControlsKey, useOlMap(container))
 	display: none;
 }
 
+/* Griff: ganze Breite × 44 px als Touch-Ziel, sichtbar nur der 40×4-Balken */
 .panel__grip {
-	align-self: center;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: grab;
+	/* Der Browser soll beim Ziehen nicht scrollen oder markieren */
+	touch-action: none;
+	user-select: none;
+}
+
+.panel__grip:focus-visible {
+	outline-offset: -2px;
+	border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+}
+
+.panel__grip-bar {
 	width: 40px;
 	height: 4px;
 	border-radius: 999px;
 	background: var(--border);
+}
+
+/* Eingeklappt (nur Handy hoch): nur Griff und Kopfzeile, die Zeilen sind auch für Tastatur und Screenreader weg */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 899px) and (min-height: 501px) {
+	.panel.is-collapsed :deep(.player-list__items),
+	.panel.is-collapsed :deep(.player-list__empty) {
+		display: none;
+	}
 }
 
 /* Am Handy zeigt das Sheet keinen App-Titel, er bleibt für Screenreader erhalten. */

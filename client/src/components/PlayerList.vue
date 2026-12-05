@@ -41,14 +41,14 @@ watch(
 		const button = root.value?.querySelector<HTMLButtonElement>(
 			`button[data-player-id="${CSS.escape(previous)}"]`,
 		)
-		// Spieler inzwischen weg: wenigstens in der Liste landen
-		;(button ?? heading.value)?.focus()
+		// Spieler weg oder Liste eingeklappt (Button unsichtbar): wenigstens in der Liste landen
+		;(button && button.offsetParent !== null ? button : heading.value)?.focus()
 	},
 )
 </script>
 
 <template>
-	<section ref="root" class="player-list" aria-labelledby="player-list-title">
+	<section id="player-list" ref="root" class="player-list" aria-labelledby="player-list-title">
 		<header class="player-list__head">
 			<h2 id="player-list-title" ref="heading" class="section-label" tabindex="-1">Personen</h2>
 			<p class="player-list__counts">{{ store.counts.live }} live · {{ store.counts.inactive }} inaktiv</p>
