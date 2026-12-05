@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Player, PositionInput, Region } from '@shared/types'
 import { joinGame } from '@/api/players'
+import { clearSession, loadSession, saveSession } from '@/utils/savedSession'
 
 /** Ohne neue Meldung beim Server gilt ein Spieler danach als inaktiv (gleiche Grenze wie die Teilen-Regel des Servers). */
 export const STALE_AFTER_MS = 30_000
@@ -26,12 +27,15 @@ export interface PlayerEntry {
 }
 
 export const usePlayerStore = defineStore('player', () => {
+	// Nach Neuladen im selben Tab den Beitritt übernehmen, solange der Server ihn noch kennen kann.
+	// Kennt er ihn doch nicht mehr (Neustart), kommt beim ersten Senden 401 und forget() greift.
+	const saved = loadSession()
 	/** Eigene öffentliche id, zum Erkennen des eigenen Eintrags in `players`. */
-	const ownId = ref<string | null>(null)
+	const ownId = ref<string | null>(saved?.ownId ?? null)
 	/** Geheimes Token für alle Anfragen; wird nie angezeigt oder an andere weitergegeben. */
-	const token = ref<string | null>(null)
+	const token = ref<string | null>(saved?.token ?? null)
 	/** Eigener Anzeigename, für den eigenen Marker. */
-	const ownName = ref<string | null>(null)
+	const ownName = ref<string | null>(saved?.ownName ?? null)
 	/** Eigene Position direkt aus der Geolocation (aktueller als die Server-Kopie). */
 	const ownPosition = ref<PositionInput | null>(null)
 	/** Gebiet der eigenen Position (useOwnRegion), wird mit der Position mitgeschickt. */
@@ -159,11 +163,24 @@ export const usePlayerStore = defineStore('player', () => {
 	}
 
 	// ---- Aktionen ----
+	/** Beitritt für das Neuladen merken, mit jetzt als letzter Aktivität. */
+	function persist(): void {
+		if (token.value !== null && ownId.value !== null && ownName.value !== null) {
+			saveSession({
+				token: token.value,
+				ownId: ownId.value,
+				ownName: ownName.value,
+				activeAt: Date.now(),
+			})
+		}
+	}
+
 	async function join(name: string): Promise<void> {
 		const joined = await joinGame(name)
 		token.value = joined.token
 		ownId.value = joined.player.id
 		ownName.value = joined.player.name
+		persist()
 	}
 
 	function setOwnPosition(position: PositionInput | null): void {
@@ -182,6 +199,8 @@ export const usePlayerStore = defineStore('player', () => {
 		now.value = Date.now()
 		clockOffset.value = player.position.timestamp - now.value
 		ownTimestamp.value = player.position.timestamp
+		// Der Server zählt die 10 Minuten ab der letzten Position, also hier verlängern.
+		persist()
 	}
 
 	function receivePlayers(list: Player[]): void {
@@ -191,6 +210,7 @@ export const usePlayerStore = defineStore('player', () => {
 
 	/** Beitritt verwerfen (z. B. Server kennt das Token nach einem Neustart nicht mehr). */
 	function forget(): void {
+		clearSession()
 		ownId.value = null
 		token.value = null
 		ownName.value = null

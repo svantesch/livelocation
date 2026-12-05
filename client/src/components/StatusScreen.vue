@@ -1,16 +1,22 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { usePageHeading } from '@/composables/usePageHeading'
+
 /** Gemeinsamer Aufbau der Hinweis-Screens: farbiger Hero mit Titel, darunter der Inhalt. */
-defineProps<{
+const props = defineProps<{
 	title: string
 	tone: 'accent' | 'hl' | 'raised'
 }>()
+
+const heading = useTemplateRef<HTMLElement>('heading')
+usePageHeading(heading, () => props.title)
 </script>
 
 <template>
 	<main class="screen">
 		<header class="hero" :class="`hero--${tone}`">
 			<div class="hero__inner">
-				<h1 class="hero__title">{{ title }}</h1>
+				<h1 ref="heading" class="hero__title" tabindex="-1">{{ title }}</h1>
 				<p class="hero__lead"><slot name="lead" /></p>
 			</div>
 		</header>
@@ -63,6 +69,11 @@ defineProps<{
 	font-weight: 700;
 	letter-spacing: -0.02em;
 	text-wrap: balance;
+}
+
+/* Fokus nur per Skript nach dem Seitenwechsel, damit der Screenreader den Titel ansagt; nicht bedienbar. */
+.hero__title:focus {
+	outline: none;
 }
 
 .hero__lead {

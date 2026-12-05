@@ -4,11 +4,13 @@ import StatusScreen from '@/components/StatusScreen.vue'
 import { ApiError } from '@/api/players'
 import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 import { usePlayerStore } from '@/stores/playerStore'
+import { loadLastName } from '@/utils/savedSession'
 
 const permission = useLocationPermissionStore()
 const player = usePlayerStore()
 
-const name = ref('')
+// Nach abgelaufenem Beitritt im selben Tab steht der bisherige Name schon drin.
+const name = ref(loadLastName())
 const busy = ref(false)
 const error = ref<string | null>(null)
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { provide, ref, useTemplateRef, watch } from 'vue'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import 'ol/ol.css'
 import LiveStatus from '@/components/LiveStatus.vue'
 import PlayerList from '@/components/PlayerList.vue'
@@ -9,6 +9,7 @@ import { useGeolocation } from '@/composables/useGeolocation'
 import { useLiveTracking } from '@/composables/useLiveTracking'
 import { useOlMap } from '@/composables/useOlMap'
 import { useOwnRegion } from '@/composables/useOwnRegion'
+import { usePageHeading } from '@/composables/usePageHeading'
 import { useSheetDrag } from '@/composables/useSheetDrag'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
@@ -21,6 +22,26 @@ useLiveTracking(position)
 watch(position, (next) => playerStore.setOwnPosition(next), { immediate: true })
 useOwnRegion()
 provide(mapControlsKey, useOlMap(container))
+
+// Seitentitel: bei offenem Detail der Spieler, sonst die Karte. Nach dem Beitritt Fokus auf den App-Titel.
+const route = useRoute()
+const appTitle = useTemplateRef<HTMLElement>('appTitle')
+usePageHeading(appTitle, () => {
+	const id = route.params.playerId
+	if (route.name !== 'player-detail' || typeof id !== 'string') {
+		return 'Karte'
+	}
+	const entry = playerStore.entryById(id)
+	if (!entry) {
+		return 'Spieler'
+	}
+	return entry.isSelf ? `${entry.name} (Du)` : entry.name
+})
+
+/** Sprunglink: direkt auf die Karte, ohne Hash in der URL (der Router soll davon nichts merken). */
+function focusMap(): void {
+	container.value?.focus()
+}
 
 // Handy hoch: Liste per Wischen am Griff ein- und ausklappen; der Griff ist zugleich der Button dafür.
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -39,7 +60,15 @@ function toggleList(): void {
 
 <template>
 	<main class="layout" :class="{ 'is-detail-open': playerFocus.isFocused }">
-		<aside ref="panel" class="panel" :class="{ 'is-collapsed': listCollapsed }" aria-labelledby="app-title">
+		<!--
+			App-Titel vor dem Sprunglink: Nach dem Beitritt liegt der Fokus auf dem Titel, der nächste Tab
+			landet so auf dem Sprunglink. Außerhalb des Sheets, damit es auch bei offenem Detail am Handy ein h1 gibt.
+		-->
+		<header class="app-head">
+			<h1 id="app-title" ref="appTitle" class="app-head__title" tabindex="-1">Live Location</h1>
+		</header>
+		<a class="skip-link" href="#map" @click.prevent="focusMap">Zur Karte springen</a>
+		<aside ref="panel" class="panel" :class="{ 'is-collapsed': listCollapsed }">
 			<button
 				type="button"
 				class="panel__grip"
@@ -51,9 +80,6 @@ function toggleList(): void {
 			>
 				<span class="panel__grip-bar" aria-hidden="true"></span>
 			</button>
-			<header class="panel__head">
-				<h1 id="app-title" class="panel__title">Live Location</h1>
-			</header>
 			<PlayerList />
 		</aside>
 
@@ -65,7 +91,22 @@ function toggleList(): void {
 
 		<div class="map-area">
 			<LiveStatus />
-			<div ref="container" class="map"></div>
+			<!--
+				Mit Fokus bedienen die eingebauten OpenLayers-Tasten die Karte (Pfeile verschieben, +/− zoomen).
+				role="application", damit Screenreader die Pfeiltasten an die Karte durchreichen.
+			-->
+			<div
+				id="map"
+				ref="container"
+				class="map"
+				tabindex="0"
+				role="application"
+				aria-label="Karte"
+				aria-describedby="map-keys"
+			></div>
+			<p id="map-keys" class="map-keys">
+				Pfeiltasten verschieben die Karte, Plus und Minus zoomen. Spieler wählst du über die Personenliste.
+			</p>
 		</div>
 	</main>
 </template>
@@ -93,8 +134,59 @@ function toggleList(): void {
 }
 
 .map {
+	position: relative;
 	width: 100%;
 	height: 100%;
+}
+
+/* Fokusrahmen als eigene Ebene über der Karte: ein normales outline läge unter dem OpenLayers-Viewport */
+.map:focus-visible {
+	outline: none;
+}
+
+.map:focus-visible::after {
+	content: '';
+	position: absolute;
+	/* Handy hoch: unten nicht unter den 20 px, die das Sheet in die Karte ragt */
+	inset: 0 0 20px;
+	z-index: 1;
+	border: 3px solid var(--focus);
+	pointer-events: none;
+}
+
+/* Tasten-Hinweis: für Screenreader immer da (aria-describedby), sichtbar nur bei Tastaturfokus auf der Karte */
+.map-keys {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.map:focus-visible + .map-keys {
+	left: 16px;
+	right: 16px;
+	/* Handy hoch: über den 20 px, die das Sheet in die Karte ragt */
+	bottom: 36px;
+	z-index: 6;
+	width: auto;
+	max-width: 30rem;
+	height: auto;
+	margin-inline: auto;
+	padding: 12px 16px;
+	overflow: visible;
+	clip-path: none;
+	white-space: normal;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--surface);
+	color: var(--ink);
+	font-size: 0.875rem;
+	line-height: 1.43;
+	font-weight: 500;
+	box-shadow: 0 4px 16px rgb(11 17 20 / 0.12);
+	pointer-events: none;
 }
 
 .panel,
@@ -163,8 +255,8 @@ function toggleList(): void {
 	}
 }
 
-/* Am Handy zeigt das Sheet keinen App-Titel, er bleibt für Screenreader erhalten. */
-.panel__head {
+/* Am Handy kein sichtbarer App-Titel, er bleibt für Screenreader erhalten. */
+.app-head {
 	position: absolute;
 	width: 1px;
 	height: 1px;
@@ -173,7 +265,12 @@ function toggleList(): void {
 	white-space: nowrap;
 }
 
-.panel__title {
+/* Fokus nur per Skript nach dem Beitritt, damit der Screenreader die Seite ansagt; nicht bedienbar. */
+.app-head__title:focus {
+	outline: none;
+}
+
+.app-head__title {
 	font-size: 1.125rem;
 	line-height: 1.33;
 	font-weight: 700;
@@ -182,6 +279,14 @@ function toggleList(): void {
 
 /* Handy quer: zu wenig Höhe für ein Sheet, deshalb Spalte rechts. */
 @media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
+	.map:focus-visible::after {
+		inset: 0;
+	}
+
+	.map:focus-visible + .map-keys {
+		bottom: 16px;
+	}
+
 	.layout {
 		grid-template-rows: minmax(0, 1fr);
 		grid-template-columns: minmax(0, 1fr) minmax(280px, 40%);
@@ -205,10 +310,20 @@ function toggleList(): void {
 
 /* Desktop: Sidebar links, Karte rechts, Detail als Panel unten links auf der Karte. */
 @media (min-width: 900px) {
+	.map:focus-visible::after {
+		inset: 0;
+	}
+
+	.map:focus-visible + .map-keys {
+		bottom: 16px;
+	}
+
 	.layout {
-		grid-template-rows: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
 		grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
-		grid-template-areas: 'sidebar map';
+		grid-template-areas:
+			'head map'
+			'sidebar map';
 	}
 
 	.panel {
@@ -230,14 +345,18 @@ function toggleList(): void {
 		display: none;
 	}
 
-	.panel__head {
+	/* Titel oben in der Sidebar-Spalte, optisch Teil der Sidebar */
+	.app-head {
 		position: static;
+		grid-area: head;
 		width: auto;
 		height: auto;
 		overflow: visible;
 		clip-path: none;
 		padding: 20px 24px 16px;
+		border-right: 1px solid var(--border);
 		border-bottom: 1px solid var(--border);
+		background: var(--surface);
 	}
 
 	.detail {

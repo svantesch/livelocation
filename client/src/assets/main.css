@@ -98,6 +98,25 @@ a {
 	outline-offset: 2px;
 }
 
+/* Sprunglink: unsichtbar, bis er per Tab den Fokus bekommt, dann oben links über allem */
+.skip-link {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 100;
+	padding: 10px 16px;
+	border-radius: var(--radius-control);
+	background: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+	text-decoration: none;
+	transform: translateY(calc(-100% - 16px));
+}
+
+.skip-link:focus {
+	transform: none;
+}
+
 ::selection {
 	background: var(--soft);
 	color: var(--on-accent);
