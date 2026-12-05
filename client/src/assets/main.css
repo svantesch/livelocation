@@ -159,6 +159,69 @@ a {
 	height: 20px;
 }
 
+/*
+ * Zoom-Buttons der Karte (OpenLayers, Klasse aus createMap.ts): oben rechts, wie .icon-button.
+ * Die doppelte Klasse schlägt die Regeln aus ol/ol.css, die erst nach dieser Datei geladen werden.
+ */
+.map-zoom.ol-control {
+	top: 16px;
+	right: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	background: none;
+	border-radius: 0;
+}
+
+.map-zoom.ol-control button {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 4px 16px rgb(11 17 20 / 0.12);
+	cursor: pointer;
+	transition: background-color 150ms ease-out;
+}
+
+.map-zoom.ol-control button:hover {
+	background: var(--raised);
+	outline: none;
+}
+
+.map-zoom.ol-control button:focus {
+	outline: none;
+}
+
+.map-zoom.ol-control button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.map-zoom.ol-control span {
+	display: contents;
+}
+
+.map-zoom.ol-control svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+/* „Nach Norden ausrichten“ erscheint nur bei gedrehter Karte; unter die Zoom-Buttons statt darüber */
+.ol-rotate.ol-control {
+	top: calc(16px + 2 * 44px + 2 * 8px);
+	right: 16px;
+}
+
 /* Section-Label und Hinweistext aus der Typo-Tabelle */
 .section-label {
 	font-size: 0.75rem;

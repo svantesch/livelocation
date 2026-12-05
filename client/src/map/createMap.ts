@@ -1,5 +1,8 @@
 import Map from 'ol/Map'
 import View from 'ol/View'
+import Zoom from 'ol/control/Zoom'
+import type { Options as ZoomOptions } from 'ol/control/Zoom'
+import { defaults as defaultControls } from 'ol/control/defaults'
 import TileLayer from 'ol/layer/Tile'
 import TileWMS from 'ol/source/TileWMS'
 import { fromLonLat } from 'ol/proj'
@@ -16,11 +19,46 @@ const basemap = new TileLayer({
 	}),
 })
 
+/** Plus- bzw. Minus-Symbol; rein dekorativ, den Namen trägt der Button. OpenLayers erwartet ein HTML-Element. */
+function icon(withVerticalBar: boolean): HTMLElement {
+	const wrapper = document.createElement('span')
+	wrapper.setAttribute('aria-hidden', 'true')
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+	svg.setAttribute('viewBox', '0 0 24 24')
+	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+	path.setAttribute('d', withVerticalBar ? 'M5 12h14M12 5v14' : 'M5 12h14')
+	svg.append(path)
+	wrapper.append(svg)
+	return wrapper
+}
+
+/** OpenLayers setzt an den Buttons nur `title`; DESIGN.md verlangt für Icon-Buttons ein aria-label. */
+class MapZoom extends Zoom {
+	constructor(options: ZoomOptions) {
+		super(options)
+		for (const button of this.element?.querySelectorAll('button') ?? []) {
+			button.setAttribute('aria-label', button.title)
+		}
+	}
+}
+
+/** Zoom-Buttons oben rechts im Stil der Icon-Buttons (Aussehen in main.css, Klasse `map-zoom`). */
+function createZoomControl(): Zoom {
+	return new MapZoom({
+		className: 'map-zoom',
+		zoomInLabel: icon(true),
+		zoomOutLabel: icon(false),
+		zoomInTipLabel: 'Hineinzoomen',
+		zoomOutTipLabel: 'Herauszoomen',
+	})
+}
+
 /** Erzeugt die Karte ohne Ziel-Element, das Ziel setzt useOlMap mit `map.setTarget(...)`. */
 export function createMap(): { map: Map; regions: RegionOutline; players: PlayerLayer } {
 	const regions = createRegionOutline()
 	const players = createPlayerLayer()
 	const map = new Map({
+		controls: defaultControls({ zoom: false }).extend([createZoomControl()]),
 		// Spieler-Marker als oberste Ebene, darunter der Umriss des Gebiets
 		layers: [basemap, regions.layer, players.layer],
 		view: new View({ center: fromLonLat([13.405, 52.52]), zoom: 13 }),

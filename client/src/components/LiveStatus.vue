@@ -30,7 +30,8 @@ const message = computed(() => {
 	position: absolute;
 	top: 16px;
 	left: 16px;
-	right: 16px;
+	/* rechts Platz für die Zoom-Buttons (44 px + je 16 px Abstand) */
+	right: 76px;
 	z-index: 10;
 	display: flex;
 	justify-content: center;
