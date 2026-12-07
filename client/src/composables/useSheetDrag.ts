@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+
 import { prefersReducedMotion } from '@/map/motion'
 
 /** Ab so viel Bewegung zählt es als Ziehen statt als Tippen. */
@@ -26,20 +27,20 @@ interface Gesture {
  * `onSwipe` gibt `true` zurück, wenn das Sheet danach verschwindet: Dann bleibt die gezogene Höhe stehen,
  * statt kurz auf die volle Höhe zurückzuspringen.
  */
-export function useSheetDrag(
+export function useSheetDrag (
 	sheet: Readonly<Ref<HTMLElement | null | undefined>>,
-	onSwipe: (direction: SwipeDirection) => boolean | void,
+	onSwipe: (direction: SwipeDirection) => boolean | undefined,
 ): { onPointerDown: (event: PointerEvent) => void; wasDragged: () => boolean } {
 	let gesture: Gesture | null = null
 	let dragged = false
 
-	function clearInline(element: HTMLElement): void {
+	function clearInline (element: HTMLElement): void {
 		element.style.height = ''
 		element.style.overflow = ''
 		element.style.transition = ''
 	}
 
-	function onMove(event: PointerEvent): void {
+	function onMove (event: PointerEvent): void {
 		const element = sheet.value
 		if (!gesture || event.pointerId !== gesture.pointerId || !element) {
 			return
@@ -51,13 +52,13 @@ export function useSheetDrag(
 		if (dragged && dy > 0) {
 			element.style.transition = 'none'
 			element.style.overflow = 'hidden'
-			element.style.height = `${Math.max(MIN_HEIGHT_PX, gesture.height - dy)}px`
+			element.style.height = `${String(Math.max(MIN_HEIGHT_PX, gesture.height - dy))}px`
 		} else {
 			clearInline(element)
 		}
 	}
 
-	function direction(dy: number, speed: number): SwipeDirection | null {
+	function direction (dy: number, speed: number): SwipeDirection | null {
 		if (dy >= SWIPE_DISTANCE_PX || (dy >= FLICK_MIN_PX && speed > FLICK_SPEED)) {
 			return 'down'
 		}
@@ -67,7 +68,7 @@ export function useSheetDrag(
 		return null
 	}
 
-	function onEnd(event: PointerEvent): void {
+	function onEnd (event: PointerEvent): void {
 		const handle = event.currentTarget
 		if (handle instanceof HTMLElement) {
 			handle.removeEventListener('pointermove', onMove)
@@ -98,12 +99,12 @@ export function useSheetDrag(
 			clearInline(element)
 			return
 		}
-		element.style.transition = `height ${SPRING_BACK_MS}ms ease-out`
-		element.style.height = `${start.height}px`
-		setTimeout(() => clearInline(element), SPRING_BACK_MS)
+		element.style.transition = `height ${String(SPRING_BACK_MS)}ms ease-out`
+		element.style.height = `${String(start.height)}px`
+		setTimeout(() => { clearInline(element) }, SPRING_BACK_MS)
 	}
 
-	function onPointerDown(event: PointerEvent): void {
+	function onPointerDown (event: PointerEvent): void {
 		const handle = event.currentTarget
 		if (!event.isPrimary || event.button !== 0 || !(handle instanceof HTMLElement) || !sheet.value) {
 			return

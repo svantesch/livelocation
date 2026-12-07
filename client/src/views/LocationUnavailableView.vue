@@ -5,19 +5,27 @@ import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 const permission = useLocationPermissionStore()
 
 // Zurücksetzen genügt: Der watch in App.vue leitet zur Karte, dort startet die Ortung neu.
-function retry(): void {
+function retry (): void {
 	permission.setUnavailable(false)
 }
 </script>
 
 <template>
-	<StatusScreen title="Location unavailable" tone="raised">
+	<StatusScreen
+		title="Location unavailable"
+		tone="raised"
+	>
 		<template #lead>
 			Permission is granted, but your device couldn’t determine a location.
 		</template>
 
 		<section aria-labelledby="checks-title">
-			<h2 id="checks-title" class="section-label">What usually helps</h2>
+			<h2
+				id="checks-title"
+				class="section-label"
+			>
+				What usually helps
+			</h2>
 			<ul class="checks">
 				<li>Turn on location services in your device settings.</li>
 				<li>Go outside or near a window so GPS gets a signal.</li>
@@ -25,7 +33,13 @@ function retry(): void {
 			</ul>
 		</section>
 
-		<button class="button-primary" type="button" @click="retry">Try again</button>
+		<button
+			class="button-primary"
+			type="button"
+			@click="retry"
+		>
+			Try again
+		</button>
 	</StatusScreen>
 </template>
 

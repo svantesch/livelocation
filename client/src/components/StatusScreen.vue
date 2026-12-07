@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
+
 import { usePageHeading } from '@/composables/usePageHeading'
 
 /** Gemeinsamer Aufbau der Hinweis-Screens: farbiger Hero mit Titel, darunter der Inhalt. */
@@ -14,10 +15,21 @@ usePageHeading(heading, () => props.title)
 
 <template>
 	<main class="screen">
-		<header class="hero" :class="`hero--${tone}`">
+		<header
+			class="hero"
+			:class="`hero--${tone}`"
+		>
 			<div class="hero__inner">
-				<h1 ref="heading" class="hero__title" tabindex="-1">{{ title }}</h1>
-				<p class="hero__lead"><slot name="lead" /></p>
+				<h1
+					ref="heading"
+					class="hero__title"
+					tabindex="-1"
+				>
+					{{ title }}
+				</h1>
+				<p class="hero__lead">
+					<slot name="lead" />
+				</p>
 			</div>
 		</header>
 		<div class="content">

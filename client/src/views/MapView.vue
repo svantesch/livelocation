@@ -2,6 +2,7 @@
 import { provide, ref, useTemplateRef, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import 'ol/ol.css'
+
 import LiveStatus from '@/components/LiveStatus.vue'
 import PlayerList from '@/components/PlayerList.vue'
 import { mapControlsKey } from '@/composables/mapControls'
@@ -19,7 +20,7 @@ const playerStore = usePlayerStore()
 const playerFocus = usePlayerFocusStore()
 const { position } = useGeolocation()
 useLiveTracking(position)
-watch(position, (next) => playerStore.setOwnPosition(next), { immediate: true })
+watch(position, (next) => { playerStore.setOwnPosition(next) }, { immediate: true })
 useOwnRegion()
 provide(mapControlsKey, useOlMap(container))
 
@@ -39,7 +40,7 @@ usePageHeading(appTitle, () => {
 })
 
 /** Sprunglink: direkt auf die Karte, ohne Hash in der URL (der Router soll davon nichts merken). */
-function focusMap(): void {
+function focusMap (): void {
 	container.value?.focus()
 }
 
@@ -50,7 +51,7 @@ const listDrag = useSheetDrag(panel, (direction) => {
 	listCollapsed.value = direction === 'down'
 })
 
-function toggleList(): void {
+function toggleList (): void {
 	// Nach einem Wisch hat onSwipe schon entschieden, der folgende click zählt nicht.
 	if (!listDrag.wasDragged()) {
 		listCollapsed.value = !listCollapsed.value
@@ -59,16 +60,34 @@ function toggleList(): void {
 </script>
 
 <template>
-	<main class="layout" :class="{ 'is-detail-open': playerFocus.isFocused }">
+	<main
+		class="layout"
+		:class="{ 'is-detail-open': playerFocus.isFocused }"
+	>
 		<!--
 			App-Titel vor dem Sprunglink: Nach dem Beitritt liegt der Fokus auf dem Titel, der nächste Tab
 			landet so auf dem Sprunglink. Außerhalb des Sheets, damit es auch bei offenem Detail am Handy ein h1 gibt.
 		-->
 		<header class="app-head">
-			<h1 id="app-title" ref="appTitle" class="app-head__title" tabindex="-1">Live Location</h1>
+			<h1
+				id="app-title"
+				ref="appTitle"
+				class="app-head__title"
+				tabindex="-1"
+			>
+				Live Location
+			</h1>
 		</header>
-		<a class="skip-link" href="#map" @click.prevent="focusMap">Skip to map</a>
-		<aside ref="panel" class="panel" :class="{ 'is-collapsed': listCollapsed }">
+		<a
+			class="skip-link"
+			href="#map"
+			@click.prevent="focusMap"
+		>Skip to map</a>
+		<aside
+			ref="panel"
+			class="panel"
+			:class="{ 'is-collapsed': listCollapsed }"
+		>
 			<button
 				type="button"
 				class="panel__grip"
@@ -78,13 +97,19 @@ function toggleList(): void {
 				@click="toggleList"
 				@pointerdown="listDrag.onPointerDown"
 			>
-				<span class="panel__grip-bar" aria-hidden="true"></span>
+				<span
+					class="panel__grip-bar"
+					aria-hidden="true"
+				/>
 			</button>
 			<PlayerList />
 		</aside>
 
 		<RouterView v-slot="{ Component }">
-			<div v-if="Component" class="detail">
+			<div
+				v-if="Component"
+				class="detail"
+			>
 				<component :is="Component" />
 			</div>
 		</RouterView>
@@ -103,9 +128,13 @@ function toggleList(): void {
 				role="application"
 				aria-label="Map"
 				aria-describedby="map-keys"
-			></div>
+			/>
 			<!-- aria-hidden: Der Screenreader bekommt den Text als Beschreibung der Karte, nicht noch einmal im Lesemodus. -->
-			<p id="map-keys" class="map-keys" aria-hidden="true">
+			<p
+				id="map-keys"
+				class="map-keys"
+				aria-hidden="true"
+			>
 				Arrow keys pan the map, plus and minus zoom. Select players from the player list.
 			</p>
 		</div>

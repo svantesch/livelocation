@@ -18,7 +18,7 @@ export interface SavedSession {
 }
 
 // Zugriff kann werfen (z. B. gesperrter Speicher); ohne Speicher geht es eben ohne Wiederherstellung.
-function read(key: string): string | null {
+function read (key: string): string | null {
 	try {
 		return sessionStorage.getItem(key)
 	} catch {
@@ -26,7 +26,7 @@ function read(key: string): string | null {
 	}
 }
 
-function write(key: string, value: string | null): void {
+function write (key: string, value: string | null): void {
 	try {
 		if (value === null) {
 			sessionStorage.removeItem(key)
@@ -38,7 +38,7 @@ function write(key: string, value: string | null): void {
 	}
 }
 
-function isSavedSession(value: unknown): value is SavedSession {
+function isSavedSession (value: unknown): value is SavedSession {
 	if (typeof value !== 'object' || value === null) {
 		return false
 	}
@@ -52,7 +52,7 @@ function isSavedSession(value: unknown): value is SavedSession {
 }
 
 /** Gespeicherten Beitritt laden, wenn der Server ihn noch kennen kann. */
-export function loadSession(): SavedSession | null {
+export function loadSession (): SavedSession | null {
 	const raw = read(SESSION_KEY)
 	if (raw === null) {
 		return null
@@ -69,15 +69,15 @@ export function loadSession(): SavedSession | null {
 	return null
 }
 
-export function saveSession(session: SavedSession): void {
+export function saveSession (session: SavedSession): void {
 	write(SESSION_KEY, JSON.stringify(session))
 	write(NAME_KEY, session.ownName)
 }
 
-export function clearSession(): void {
+export function clearSession (): void {
 	write(SESSION_KEY, null)
 }
 
-export function loadLastName(): string {
+export function loadLastName (): string {
 	return read(NAME_KEY) ?? ''
 }

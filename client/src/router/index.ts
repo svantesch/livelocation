@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
+
+import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
+
+import LocationUnavailableView from '../views/LocationUnavailableView.vue'
 import MapView from '../views/MapView.vue'
 import PermissionView from '../views/PermissionView.vue'
-import LocationUnavailableView from '../views/LocationUnavailableView.vue'
 import PlayerDetailView from '../views/PlayerDetailView.vue'
-import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 import { locationRedirect } from './locationRedirect'
 
 declare module 'vue-router' {

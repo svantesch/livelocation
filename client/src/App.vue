@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+
 import { locationRedirect } from '@/router/locationRedirect'
 import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 import { usePlayerStore } from '@/stores/playerStore'
+import { runInBackground } from '@/utils/runInBackground'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,7 +19,7 @@ watch(
 	() => {
 		const target = locationRedirect(route)
 		if (target) {
-			void router.replace(target)
+			runInBackground(router.replace(target))
 		}
 	},
 )

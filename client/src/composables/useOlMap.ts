@@ -1,14 +1,18 @@
-import { onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
-import type { Ref } from 'vue'
 import type { Coordinate } from 'ol/coordinate'
+import type { Ref } from 'vue'
+
 import { boundingExtent } from 'ol/extent'
 import { fromLonLat } from 'ol/proj'
+import { onBeforeUnmount, onMounted, onScopeDispose, watch } from 'vue'
+
 import { createMap } from '@/map/createMap'
 import { prefersReducedMotion } from '@/map/motion'
 import { onColorSchemeChange } from '@/map/tokens'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
+
 import type { MapControls } from './mapControls'
+
 import { usePlayerNavigation } from './usePlayerNavigation'
 
 /** Beim Fokussieren mindestens so weit heranzoomen. */
@@ -22,14 +26,14 @@ const CLUSTER_PADDING_PX = 80
  * Verbindet die OpenLayers-Karte mit Stores und Router:
  * Marker aus dem playerStore, Fokus aus dem playerFocusStore, Klick öffnet player-detail.
  */
-export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
+export function useOlMap (container: Ref<HTMLElement | null>): MapControls {
 	const { openPlayer } = usePlayerNavigation()
 	const playerStore = usePlayerStore()
 	const playerFocus = usePlayerFocusStore()
 	const { map, regions, players } = createMap()
 
 	/** Karte auf einen Spieler schwenken; `false`, solange es noch keinen Marker gibt. */
-	function flyTo(playerId: string): boolean {
+	function flyTo (playerId: string): boolean {
 		const center = players.coordinateOf(playerId)
 		if (!center) {
 			return false
@@ -46,7 +50,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 	}
 
 	/** Auf die Mitglieder eines Clusters zoomen, bis sie sich (wenn möglich) trennen. */
-	function zoomToCluster(coordinates: Coordinate[]): void {
+	function zoomToCluster (coordinates: Coordinate[]): void {
 		const padding = Array<number>(4).fill(CLUSTER_PADDING_PX)
 		map.getView().fit(boundingExtent(coordinates), {
 			padding,
@@ -58,7 +62,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 	// staleIds ändert sich mit der Uhr im Store, so werden Marker auch ohne neue Daten nach 30 s grau.
 	watch(
 		() => [playerStore.players, playerStore.ownId, playerStore.staleIds] as const,
-		([list, ownId, staleIds]) => players.setPlayers(list, ownId, staleIds),
+		([list, ownId, staleIds]) => { players.setPlayers(list, ownId, staleIds) },
 		{ immediate: true },
 	)
 
@@ -81,7 +85,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 
 	watch(
 		() => playerFocus.focusedPlayerId,
-		(id) => players.setFocused(id),
+		(id) => { players.setFocused(id) },
 		{ immediate: true },
 	)
 
@@ -102,7 +106,7 @@ export function useOlMap(container: Ref<HTMLElement | null>): MapControls {
 
 	// Umriss des Gebiets (Bundesland, Kreis oder Gemeinde je nach Zoom), in dem der ausgewählte Spieler steht.
 	// Läuft nach den Marker-Watches, damit coordinateOf schon die neue Position kennt.
-	function updateOutline(): void {
+	function updateOutline (): void {
 		const id = playerFocus.focusedPlayerId
 		regions.update(id === null ? null : players.coordinateOf(id), map.getView().getZoom())
 	}

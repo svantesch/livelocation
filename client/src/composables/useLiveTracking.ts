@@ -1,8 +1,11 @@
-import { onScopeDispose, watch } from 'vue'
-import type { Ref } from 'vue'
 import type { PositionInput } from '@shared/types'
+import type { Ref } from 'vue'
+
+import { onScopeDispose, watch } from 'vue'
+
 import { ApiError, fetchPlayers, sendPosition } from '@/api/players'
 import { usePlayerStore } from '@/stores/playerStore'
+import { runInBackground } from '@/utils/runInBackground'
 
 /** Höchstens 4 Positionen pro Sekunde senden. */
 const SEND_INTERVAL_MS = 250
@@ -12,12 +15,12 @@ const POLL_INTERVAL_MS = 1000
 const POLL_MAX_DELAY_MS = 15_000
 
 /** Server nicht erreichbar: Netzfehler oder 5xx (auch vom Vite-Proxy, wenn der Server aus ist). */
-function isOffline(error: unknown): boolean {
+function isOffline (error: unknown): boolean {
 	return !(error instanceof ApiError) || error.status >= 500
 }
 
 /** 401: Token unbekannt, z. B. weil der Server neu gestartet wurde oder der Spieler abgelaufen ist. */
-function isUnknownToken(error: unknown): boolean {
+function isUnknownToken (error: unknown): boolean {
 	return error instanceof ApiError && error.status === 401
 }
 
@@ -25,7 +28,7 @@ function isUnknownToken(error: unknown): boolean {
  * Sendet die eigene Position an den Server und fragt jede Sekunde die anderen Spieler ab.
  * Nur einmal aufrufen (in MapView), zusammen mit useGeolocation.
  */
-export function useLiveTracking(position: Ref<PositionInput | null>): void {
+export function useLiveTracking (position: Ref<PositionInput | null>): void {
 	const store = usePlayerStore()
 	let active = document.visibilityState === 'visible'
 
@@ -36,12 +39,12 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 	let throttleTimer: ReturnType<typeof setTimeout> | undefined
 	let resendTimer: ReturnType<typeof setInterval> | undefined
 
-	function queue(next: PositionInput): void {
+	function queue (next: PositionInput): void {
 		pending = next
 		schedule()
 	}
 
-	function schedule(): void {
+	function schedule (): void {
 		if (!active || sending || throttleTimer !== undefined || pending === null) {
 			return
 		}
@@ -49,14 +52,14 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		if (wait > 0) {
 			throttleTimer = setTimeout(() => {
 				throttleTimer = undefined
-				void flush()
+				runInBackground(flush())
 			}, wait)
 			return
 		}
-		void flush()
+		runInBackground(flush())
 	}
 
-	async function flush(): Promise<void> {
+	async function flush (): Promise<void> {
 		const token = store.token
 		if (!active || sending || pending === null || token === null) {
 			return
@@ -84,7 +87,7 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		}
 	}
 
-	function startResendTimer(): void {
+	function startResendTimer (): void {
 		resendTimer = setInterval(() => {
 			if (position.value && Date.now() - lastAttemptAt >= RESEND_AFTER_MS) {
 				queue(position.value)
@@ -99,22 +102,22 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 	let pollGeneration = 0
 	let pollDelay = POLL_INTERVAL_MS
 
-	function startPolling(): void {
+	function startPolling (): void {
 		if (polling || !active) {
 			return
 		}
 		polling = true
 		pollDelay = POLL_INTERVAL_MS
-		void poll(++pollGeneration)
+		runInBackground(poll(++pollGeneration))
 	}
 
-	function stopPolling(): void {
+	function stopPolling (): void {
 		polling = false
 		pollGeneration++
 		clearTimeout(pollTimer)
 	}
 
-	async function poll(generation: number): Promise<void> {
+	async function poll (generation: number): Promise<void> {
 		const token = store.token
 		if (generation !== pollGeneration || token === null) {
 			return
@@ -147,11 +150,11 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 				pollDelay = POLL_INTERVAL_MS
 			}
 		}
-		pollTimer = setTimeout(() => void poll(generation), pollDelay)
+		pollTimer = setTimeout(() => { runInBackground(poll(generation)) }, pollDelay)
 	}
 
 	// ---- Pause im Hintergrund ----
-	function pause(): void {
+	function pause (): void {
 		active = false
 		clearTimeout(throttleTimer)
 		throttleTimer = undefined
@@ -159,7 +162,7 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		stopPolling()
 	}
 
-	function resume(): void {
+	function resume (): void {
 		active = true
 		startResendTimer()
 		// Sofort senden; die Abfrage startet danach von selbst wieder.
@@ -168,7 +171,7 @@ export function useLiveTracking(position: Ref<PositionInput | null>): void {
 		}
 	}
 
-	function onVisibilityChange(): void {
+	function onVisibilityChange (): void {
 		if (document.visibilityState === 'hidden') {
 			pause()
 		} else if (!active) {

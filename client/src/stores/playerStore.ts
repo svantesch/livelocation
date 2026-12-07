@@ -1,6 +1,8 @@
-import { computed, ref } from 'vue'
-import { defineStore } from 'pinia'
 import type { Player, PositionInput, Region } from '@shared/types'
+
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+
 import { joinGame } from '@/api/players'
 import { clearSession, loadSession, saveSession } from '@/utils/savedSession'
 
@@ -58,14 +60,14 @@ export const usePlayerStore = defineStore('player', () => {
 	const clockOffset = ref(0)
 	let timer: ReturnType<typeof setInterval> | undefined
 
-	function startClock(): void {
+	function startClock (): void {
 		now.value = Date.now()
 		timer ??= setInterval(() => {
 			now.value = Date.now()
 		}, TICK_MS)
 	}
 
-	function stopClock(): void {
+	function stopClock (): void {
 		clearInterval(timer)
 		timer = undefined
 	}
@@ -82,11 +84,11 @@ export const usePlayerStore = defineStore('player', () => {
 		startClock()
 	}
 
-	function ageOf(timestamp: number | null): number | null {
+	function ageOf (timestamp: number | null): number | null {
 		return timestamp === null ? null : Math.max(0, now.value + clockOffset.value - timestamp)
 	}
 
-	function isFresh(age: number | null): boolean {
+	function isFresh (age: number | null): boolean {
 		return age !== null && age <= STALE_AFTER_MS
 	}
 
@@ -158,13 +160,13 @@ export const usePlayerStore = defineStore('player', () => {
 		() => new Set(otherEntries.value.filter((entry) => !entry.live).map((entry) => entry.id)),
 	)
 
-	function entryById(id: string): PlayerEntry | null {
+	function entryById (id: string): PlayerEntry | null {
 		return entries.value.find((entry) => entry.id === id) ?? null
 	}
 
 	// ---- Aktionen ----
 	/** Beitritt für das Neuladen merken, mit jetzt als letzter Aktivität. */
-	function persist(): void {
+	function persist (): void {
 		if (token.value !== null && ownId.value !== null && ownName.value !== null) {
 			saveSession({
 				token: token.value,
@@ -175,7 +177,7 @@ export const usePlayerStore = defineStore('player', () => {
 		}
 	}
 
-	async function join(name: string): Promise<void> {
+	async function join (name: string): Promise<void> {
 		const joined = await joinGame(name)
 		token.value = joined.token
 		ownId.value = joined.player.id
@@ -183,16 +185,16 @@ export const usePlayerStore = defineStore('player', () => {
 		persist()
 	}
 
-	function setOwnPosition(position: PositionInput | null): void {
+	function setOwnPosition (position: PositionInput | null): void {
 		ownPosition.value = position
 	}
 
-	function setOwnRegion(region: Region | null): void {
+	function setOwnRegion (region: Region | null): void {
 		ownRegion.value = region
 	}
 
 	/** Antwort auf den eigenen Upload: Zeitstempel merken und Uhrenversatz zum Server neu messen. */
-	function recordOwnUpload(player: Player): void {
+	function recordOwnUpload (player: Player): void {
 		if (player.position === null) {
 			return
 		}
@@ -203,13 +205,13 @@ export const usePlayerStore = defineStore('player', () => {
 		persist()
 	}
 
-	function receivePlayers(list: Player[]): void {
+	function receivePlayers (list: Player[]): void {
 		players.value = list
 		loaded.value = true
 	}
 
 	/** Beitritt verwerfen (z. B. Server kennt das Token nach einem Neustart nicht mehr). */
-	function forget(): void {
+	function forget (): void {
 		clearSession()
 		ownId.value = null
 		token.value = null

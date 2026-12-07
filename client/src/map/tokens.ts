@@ -11,7 +11,7 @@ export interface MapColors {
 }
 
 /** Liest die aktuellen Werte der CSS-Tokens aus main.css (hell oder dunkel). */
-export function readMapColors(): MapColors {
+export function readMapColors (): MapColors {
 	const style = getComputedStyle(document.documentElement)
 	const token = (name: string): string => style.getPropertyValue(`--${name}`).trim()
 	return {
@@ -27,8 +27,8 @@ export function readMapColors(): MapColors {
 }
 
 /** Meldet einen Wechsel zwischen hellem und dunklem Farbschema; gibt die Abmelde-Funktion zurück. */
-export function onColorSchemeChange(callback: () => void): () => void {
+export function onColorSchemeChange (callback: () => void): () => void {
 	const query = window.matchMedia('(prefers-color-scheme: dark)')
 	query.addEventListener('change', callback)
-	return () => query.removeEventListener('change', callback)
+	return () => { query.removeEventListener('change', callback) }
 }

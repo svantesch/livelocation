@@ -1,5 +1,5 @@
-import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
 /** 'unknown', solange der Browser noch nicht geantwortet hat (oder keine Permissions-API hat). */
 export type LocationPermission = PermissionState | 'unknown'
@@ -10,35 +10,35 @@ export const useLocationPermissionStore = defineStore('locationPermission', () =
 	/** Standort ist erlaubt, lässt sich aber nicht ermitteln (kein GPS, Timeout). */
 	const unavailable = ref(false)
 
-	function setStatus(value: LocationPermission): void {
+	function setStatus (value: LocationPermission): void {
 		status.value = value
 	}
 
-	function setUnavailable(value: boolean): void {
+	function setUnavailable (value: boolean): void {
 		unavailable.value = value
 	}
 
 	// Ändert der Nutzer die Freigabe in den Browser-Einstellungen, meldet onchange den neuen Wert.
 	// `ready` wird immer erfüllt, damit der Router-Guard darauf warten kann.
-	const ready: Promise<void> = navigator.permissions
+	const ready: Promise<void> = 'permissions' in navigator
 		? navigator.permissions
-				.query({ name: 'geolocation' })
-				.then((result) => {
+			.query({ name: 'geolocation' })
+			.then((result) => {
+				status.value = result.state
+				result.onchange = () => {
 					status.value = result.state
-					result.onchange = () => {
-						status.value = result.state
-					}
-				})
-				.catch(() => {
-					// Ohne Antwort bleibt 'unknown', bis eine Standortabfrage den Status setzt.
-				})
+				}
+			})
+			.catch(() => {
+				// Ohne Antwort bleibt 'unknown', bis eine Standortabfrage den Status setzt.
+			})
 		: Promise.resolve()
 
 	/**
 	 * Fragt den Standort einmal ab: löst die Browser-Abfrage aus bzw. prüft nach dem Blockieren neu.
 	 * Direkt im Klick-Handler aufrufen, Safari verlangt dafür eine Nutzergeste.
 	 */
-	function request(): Promise<void> {
+	function request (): Promise<void> {
 		return new Promise((resolve) => {
 			navigator.geolocation.getCurrentPosition(
 				() => {

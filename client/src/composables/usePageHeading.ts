@@ -1,5 +1,6 @@
-import { onMounted, watchEffect } from 'vue'
 import type { Ref } from 'vue'
+
+import { onMounted, watchEffect } from 'vue'
 
 const APP_NAME = 'Live Location'
 
@@ -7,7 +8,7 @@ const APP_NAME = 'Live Location'
 let firstPage = true
 
 /** Eigener Seitentitel pro Ansicht (WCAG 2.4.2), z. B. „Karte · Live Location“. */
-export function usePageTitle(title: () => string): void {
+export function usePageTitle (title: () => string): void {
 	watchEffect(() => {
 		document.title = `${title()} · ${APP_NAME}`
 	})
@@ -18,7 +19,7 @@ export function usePageTitle(title: () => string): void {
  * die neue Seite ansagt (sonst bliebe der Fokus auf `body` hängen). Die Überschrift braucht `tabindex="-1"`.
  * Hat schon etwas anderes den Fokus (z. B. das per Direktlink geöffnete Detail), bleibt er dort.
  */
-export function usePageHeading(heading: Readonly<Ref<HTMLElement | null>>, title: () => string): void {
+export function usePageHeading (heading: Readonly<Ref<HTMLElement | null>>, title: () => string): void {
 	usePageTitle(title)
 	onMounted(() => {
 		if (firstPage) {

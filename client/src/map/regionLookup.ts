@@ -1,6 +1,8 @@
-import type Feature from 'ol/Feature'
-import GeoJSON from 'ol/format/GeoJSON'
 import type { Region } from '@shared/types'
+import type Feature from 'ol/Feature'
+
+import GeoJSON from 'ol/format/GeoJSON'
+
 import { VG250_URL } from './vg250'
 
 /** Geofaktor 4 = Landfläche; daneben gibt es Teilflächen für Gewässer. */
@@ -16,7 +18,7 @@ const TYPE_NAMES: Record<RegionLevel, string> = {
 }
 
 /** Herausgezoomt Bundesland, mittel Kreis, nah Gemeinde. */
-export function levelForZoom(zoom: number): RegionLevel {
+export function levelForZoom (zoom: number): RegionLevel {
 	if (zoom < 9) {
 		return 'state'
 	}
@@ -33,7 +35,7 @@ interface Area {
  * Exakter Punkt-Filter (FES 2.0). Eine BBOX-Abfrage reicht nicht: Der Dienst liefert dann auch
  * Nachbarkreise, deren Umriss-Rechteck den Punkt enthält.
  */
-function intersectsFilter(lat: number, lng: number): string {
+function intersectsFilter (lat: number, lng: number): string {
 	return (
 		'<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">' +
 		'<fes:Intersects><fes:ValueReference>geom</fes:ValueReference>' +
@@ -44,7 +46,7 @@ function intersectsFilter(lat: number, lng: number): string {
 }
 
 /** GetFeature-Anfrage für den Punkt; `extra` ergänzt bzw. überschreibt Parameter. */
-async function getFeatures(
+async function getFeatures (
 	typeName: string,
 	lat: number,
 	lng: number,
@@ -63,17 +65,17 @@ async function getFeatures(
 	})
 	const response = await fetch(`${VG250_URL}?${params.toString()}`, { signal })
 	if (!response.ok) {
-		throw new Error(`WFS ${typeName}: HTTP ${response.status}`)
+		throw new Error(`WFS ${typeName}: HTTP ${String(response.status)}`)
 	}
 	return response.json()
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord (value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null
 }
 
 /** GeoJSON-Antwort typsicher lesen; Features ohne Namen werden übersprungen. */
-function readAreas(body: unknown): Area[] {
+function readAreas (body: unknown): Area[] {
 	if (!isRecord(body) || !Array.isArray(body.features)) {
 		throw new Error('Unexpected WFS response')
 	}
@@ -91,7 +93,7 @@ function readAreas(body: unknown): Area[] {
 }
 
 /** Gebiet einer VG250-Ebene am Punkt, `null` wenn dort keins liegt (z. B. auf dem Meer). */
-async function queryArea(level: RegionLevel, lat: number, lng: number, signal?: AbortSignal): Promise<Area | null> {
+async function queryArea (level: RegionLevel, lat: number, lng: number, signal?: AbortSignal): Promise<Area | null> {
 	// ohne Geometrie, nur die Namen
 	const body = await getFeatures(TYPE_NAMES[level], lat, lng, { propertyName: 'gen,bez,gf' }, signal)
 	const areas = readAreas(body)
@@ -99,7 +101,7 @@ async function queryArea(level: RegionLevel, lat: number, lng: number, signal?: 
 }
 
 /** Bundesland, Kreis und Gemeinde am Punkt; drei kleine Anfragen parallel (der Dienst kann keine Ebenen kombinieren). */
-export async function fetchRegion(lat: number, lng: number, signal?: AbortSignal): Promise<Region> {
+export async function fetchRegion (lat: number, lng: number, signal?: AbortSignal): Promise<Region> {
 	const [state, district, municipality] = await Promise.all([
 		queryArea('state', lat, lng, signal),
 		queryArea('district', lat, lng, signal),
@@ -119,7 +121,7 @@ const geoJson = new GeoJSON({ dataProjection: 'EPSG:3857', featureProjection: 'E
  * Umriss (Landfläche) der Ebene am Punkt, direkt in Kartenkoordinaten.
  * `null` auf dem Wasser: dort gibt es nur Gewässer-Teilflächen, die als Umriss nichts aussagen.
  */
-export async function fetchOutline(
+export async function fetchOutline (
 	level: RegionLevel,
 	lat: number,
 	lng: number,

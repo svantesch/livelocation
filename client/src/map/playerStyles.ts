@@ -1,7 +1,9 @@
-import Feature from 'ol/Feature'
 import type { FeatureLike } from 'ol/Feature'
-import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import type { DeclutterMode, StyleFunction } from 'ol/style/Style'
+
+import Feature from 'ol/Feature'
+import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
+
 import type { MapColors } from './tokens'
 
 /** Art eines Spieler-Markers. */
@@ -20,7 +22,7 @@ interface MarkerProps {
 }
 
 /** Feature-Eigenschaften typsicher lesen (OpenLayers liefert sie untypisiert). */
-function readProps(feature: FeatureLike): MarkerProps {
+function readProps (feature: FeatureLike): MarkerProps {
 	const name: unknown = feature.get('name')
 	return {
 		kind: feature.get('kind') === 'self' ? 'self' : 'other',
@@ -31,7 +33,7 @@ function readProps(feature: FeatureLike): MarkerProps {
 }
 
 /** Die Spieler-Marker eines Cluster-Features (OpenLayers legt sie untypisiert unter `features` ab). */
-export function clusterMembers(feature: FeatureLike): Feature[] {
+export function clusterMembers (feature: FeatureLike): Feature[] {
 	const members: unknown = feature.get('features')
 	return Array.isArray(members) ? members.filter((member): member is Feature => member instanceof Feature) : []
 }
@@ -40,7 +42,7 @@ export function clusterMembers(feature: FeatureLike): Feature[] {
  * Punkt mit Rahmen; `size` ist der sichtbare Durchmesser inklusive Rahmen (Werte aus DESIGN.md).
  * Punkte bleiben beim Entzerren immer stehen, nur Namen werden ausgeblendet.
  */
-function dot(size: number, fill: string, stroke: string, strokeWidth: number): CircleStyle {
+function dot (size: number, fill: string, stroke: string, strokeWidth: number): CircleStyle {
 	return new CircleStyle({
 		radius: (size - strokeWidth) / 2,
 		fill: new Fill({ color: fill }),
@@ -49,7 +51,7 @@ function dot(size: number, fill: string, stroke: string, strokeWidth: number): C
 	})
 }
 
-function label(
+function label (
 	text: string,
 	font: string,
 	color: string,
@@ -79,10 +81,10 @@ export interface PlayerStyles {
 }
 
 /** Styles für den Player-Layer; pro Kombination zwischengespeichert. */
-export function createPlayerStyles(colors: MapColors): PlayerStyles {
+export function createPlayerStyles (colors: MapColors): PlayerStyles {
 	const cache = new Map<string, Style>()
 
-	function cached(key: string, build: () => Style): Style {
+	function cached (key: string, build: () => Style): Style {
 		let style = cache.get(key)
 		if (!style) {
 			style = build()
@@ -91,7 +93,7 @@ export function createPlayerStyles(colors: MapColors): PlayerStyles {
 		return style
 	}
 
-	function buildMarker({ kind, name, stale, focused }: MarkerProps): Style {
+	function buildMarker ({ kind, name, stale, focused }: MarkerProps): Style {
 		if (focused) {
 			const fill = kind === 'self' ? colors.accent : stale ? colors.surface : colors.hl
 			return new Style({
@@ -122,13 +124,13 @@ export function createPlayerStyles(colors: MapColors): PlayerStyles {
 		})
 	}
 
-	function marker(feature: FeatureLike): Style {
+	function marker (feature: FeatureLike): Style {
 		const props = readProps(feature)
-		return cached(`${props.kind}|${props.name}|${props.stale}|${props.focused}`, () => buildMarker(props))
+		return cached([props.kind, props.name, props.stale, props.focused].join('|'), () => buildMarker(props))
 	}
 
 	/** Kreis `36 + 4 × min(n, 5)` px mit Anzahl; Rahmen `--accent`, wenn man selbst darin steckt. */
-	function buildCluster(count: number, withSelf: boolean): Style {
+	function buildCluster (count: number, withSelf: boolean): Style {
 		return new Style({
 			image: dot(36 + 4 * Math.min(count, 5), colors.ink, withSelf ? colors.accent : colors.surface, 3),
 			text: new Text({
@@ -152,7 +154,7 @@ export function createPlayerStyles(colors: MapColors): PlayerStyles {
 				return marker(first)
 			}
 			const withSelf = members.some((member) => member.get('kind') === 'self')
-			return cached(`cluster|${members.length}|${withSelf}`, () => buildCluster(members.length, withSelf))
+			return cached(['cluster', members.length, withSelf].join('|'), () => buildCluster(members.length, withSelf))
 		},
 		focused: (feature) => (feature.get('focused') === true ? marker(feature) : undefined),
 		accuracy: new Style({ stroke: new Stroke({ color: colors.accent, width: 2 }) }),

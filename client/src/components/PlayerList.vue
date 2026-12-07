@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUpdate, onUpdated, useTemplateRef, watch } from 'vue'
+
+import type { PlayerEntry } from '@/stores/playerStore'
+
 import { usePlayerNavigation } from '@/composables/usePlayerNavigation'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
-import type { PlayerEntry } from '@/stores/playerStore'
 import { formatAccuracy, formatAge } from '@/utils/format'
 
 /** Spielerliste als Tastatur-Alternative zu den Markern auf der Karte. */
@@ -13,7 +15,7 @@ const { openPlayer, closePlayer } = usePlayerNavigation()
 const root = useTemplateRef<HTMLElement>('root')
 const heading = useTemplateRef<HTMLElement>('heading')
 
-function select(entry: PlayerEntry): void {
+function select (entry: PlayerEntry): void {
 	// Erneuter Klick auf den ausgewählten Spieler schließt das Detail (passt zu aria-pressed).
 	if (focus.focusedPlayerId === entry.id) {
 		closePlayer()
@@ -70,14 +72,31 @@ onUpdated(() => {
 </script>
 
 <template>
-	<section id="player-list" ref="root" class="player-list" aria-labelledby="player-list-title">
+	<section
+		id="player-list"
+		ref="root"
+		class="player-list"
+		aria-labelledby="player-list-title"
+	>
 		<header class="player-list__head">
-			<h2 id="player-list-title" ref="heading" class="section-label" tabindex="-1">Players</h2>
-			<p class="player-list__counts">{{ store.counts.live }} live · {{ store.counts.inactive }} inactive</p>
+			<h2
+				id="player-list-title"
+				ref="heading"
+				class="section-label"
+				tabindex="-1"
+			>
+				Players
+			</h2>
+			<p class="player-list__counts">
+				{{ store.counts.live }} live · {{ store.counts.inactive }} inactive
+			</p>
 		</header>
 
 		<ul class="player-list__items">
-			<li v-for="entry in store.entries" :key="entry.id">
+			<li
+				v-for="entry in store.entries"
+				:key="entry.id"
+			>
 				<button
 					type="button"
 					class="row"
@@ -86,14 +105,20 @@ onUpdated(() => {
 					:data-player-id="entry.id"
 					@click="select(entry)"
 				>
-					<span class="row__dot" aria-hidden="true"></span>
+					<span
+						class="row__dot"
+						aria-hidden="true"
+					/>
 					<span class="row__text">
 						<span class="row__name">{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}</span>
 						<!--
 							Alter und Genauigkeit ändern sich jede Sekunde. Gehörten sie zum Namen des Buttons,
 							würde der Screenreader die fokussierte Zeile ständig neu vorlesen. Die Werte stehen im Detail.
 						-->
-						<span class="row__meta" aria-hidden="true">
+						<span
+							class="row__meta"
+							aria-hidden="true"
+						>
 							{{ formatAge(entry.ageMs) }} · {{ formatAccuracy(entry.accuracy) }}
 						</span>
 					</span>
@@ -102,7 +127,10 @@ onUpdated(() => {
 			</li>
 		</ul>
 
-		<p v-if="store.counts.live + store.counts.inactive === 0" class="player-list__empty">
+		<p
+			v-if="store.counts.live + store.counts.inactive === 0"
+			class="player-list__empty"
+		>
 			No other players on the map yet.
 		</p>
 	</section>

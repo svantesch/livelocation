@@ -6,56 +6,63 @@ const BASE_URL = '/api/players'
 export class ApiError extends Error {
 	readonly status: number
 
-	constructor(status: number, message: string) {
+	constructor (status: number, message: string) {
 		super(message)
 		this.name = 'ApiError'
 		this.status = status
 	}
 }
 
-async function request(url: string, init?: RequestInit): Promise<Response> {
+async function request (url: string, init?: RequestInit): Promise<Response> {
 	const response = await fetch(url, init)
 	if (!response.ok) {
 		// Der Server antwortet bei Fehlern mit { error: string }
-		const body: { error?: string } | null = await response.json().catch(() => null)
-		throw new ApiError(response.status, body?.error ?? `Error ${response.status}`)
+		const body = (await response.json().catch(() => null)) as { error?: string } | null
+		throw new ApiError(response.status, body?.error ?? `Error ${String(response.status)}`)
 	}
 	return response
 }
 
+/**
+ * Header als Name-Wert-Paare: Namen wie `Content-Type` lassen sich nicht als camelCase-Objektschlüssel schreiben.
+ */
+type HeaderList = [name: string, value: string][]
+
+const JSON_HEADER: HeaderList = [['Content-Type', 'application/json']]
+
 /** Das geheime Token aus dem Beitritt beweist, wer fragt. Die Spieler-id allein reicht nicht. */
-function authHeaders(token: string): Record<string, string> {
-	return { 'X-Player-Token': token }
+function authHeaders (token: string): HeaderList {
+	return [['X-Player-Token', token]]
 }
 
-export async function joinGame(name: string): Promise<JoinResponse> {
+export async function joinGame (name: string): Promise<JoinResponse> {
 	const response = await request(BASE_URL, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
+		headers: JSON_HEADER,
 		body: JSON.stringify({ name }),
 	})
-	return response.json()
+	return (await response.json()) as JoinResponse
 }
 
-export async function sendPosition(token: string, position: PositionInput): Promise<Player> {
+export async function sendPosition (token: string, position: PositionInput): Promise<Player> {
 	const response = await request(`${BASE_URL}/me/position`, {
 		method: 'PUT',
-		headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+		headers: [...JSON_HEADER, ...authHeaders(token)],
 		body: JSON.stringify(position),
 	})
-	return response.json()
+	return (await response.json()) as Player
 }
 
-export async function fetchPlayers(token: string): Promise<Player[]> {
+export async function fetchPlayers (token: string): Promise<Player[]> {
 	const response = await request(BASE_URL, { headers: authHeaders(token) })
-	return response.json()
+	return (await response.json()) as Player[]
 }
 
-export async function fetchPlayer(token: string, id: string): Promise<Player> {
+export async function fetchPlayer (token: string, id: string): Promise<Player> {
 	const response = await request(`${BASE_URL}/${id}`, { headers: authHeaders(token) })
-	return response.json()
+	return (await response.json()) as Player
 }
 
-export async function leaveGame(token: string): Promise<void> {
+export async function leaveGame (token: string): Promise<void> {
 	await request(`${BASE_URL}/me`, { method: 'DELETE', headers: authHeaders(token) })
 }

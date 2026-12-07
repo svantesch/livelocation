@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+
 import { mapControlsKey } from '@/composables/mapControls'
-import { useSheetDrag } from '@/composables/useSheetDrag'
 import { usePlayerNavigation } from '@/composables/usePlayerNavigation'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import { usePlayerStore } from '@/stores/playerStore'
 import {
 	formatAccuracy,
@@ -59,34 +60,70 @@ watch(
 	{ immediate: true },
 )
 
-function onKeydown(event: KeyboardEvent): void {
+function onKeydown (event: KeyboardEvent): void {
 	if (event.key === 'Escape' && !event.defaultPrevented) {
 		closePlayer()
 	}
 }
 
-onMounted(() => document.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+onMounted(() => { document.addEventListener('keydown', onKeydown) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', onKeydown) })
 </script>
 
 <template>
-	<section ref="root" class="player-detail" aria-labelledby="player-detail-title">
-		<div class="player-detail__grip" aria-hidden="true" @pointerdown="onPointerDown">
-			<span class="player-detail__grip-bar"></span>
+	<section
+		ref="root"
+		class="player-detail"
+		aria-labelledby="player-detail-title"
+	>
+		<div
+			class="player-detail__grip"
+			aria-hidden="true"
+			@pointerdown="onPointerDown"
+		>
+			<span class="player-detail__grip-bar" />
 		</div>
 		<header class="player-detail__head">
 			<div class="player-detail__heading">
-				<h2 id="player-detail-title" ref="title" class="player-detail__title" tabindex="-1">
-					<template v-if="entry">{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}</template>
-					<template v-else>Player</template>
+				<h2
+					id="player-detail-title"
+					ref="title"
+					class="player-detail__title"
+					tabindex="-1"
+				>
+					<template v-if="entry">
+						{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}
+					</template>
+					<template v-else>
+						Player
+					</template>
 				</h2>
-				<p v-if="entry" class="player-detail__status">
-					<span class="player-detail__dot" :class="{ 'is-inactive': !entry.live }" aria-hidden="true"></span>
+				<p
+					v-if="entry"
+					class="player-detail__status"
+				>
+					<span
+						class="player-detail__dot"
+						:class="{ 'is-inactive': !entry.live }"
+						aria-hidden="true"
+					/>
 					{{ entry.live ? 'Live' : 'Inactive' }} · updated {{ formatAge(entry.ageMs) }}
 				</p>
 			</div>
-			<button type="button" class="icon-button" aria-label="Close details" @click="closePlayer">
-				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+			<button
+				type="button"
+				class="icon-button"
+				aria-label="Close details"
+				@click="closePlayer"
+			>
+				<svg
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+				>
 					<path d="M6 6l12 12M18 6L6 18" />
 				</svg>
 			</button>
@@ -129,7 +166,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 			</button>
 		</template>
 
-		<p v-else class="player-detail__missing">{{ missingMessage }}</p>
+		<p
+			v-else
+			class="player-detail__missing"
+		>
+			{{ missingMessage }}
+		</p>
 	</section>
 </template>
 

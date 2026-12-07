@@ -1,5 +1,5 @@
-import { computed } from 'vue'
 import { defineStore } from 'pinia'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 /** Welcher Spieler gerade fokussiert ist, abgeleitet aus der Route `player-detail`. */

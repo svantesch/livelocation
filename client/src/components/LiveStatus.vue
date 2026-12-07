@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import { usePlayerStore } from '@/stores/playerStore'
 
 const store = usePlayerStore()
@@ -17,9 +18,19 @@ const message = computed(() => {
 
 <template>
 	<!-- Der Container bleibt immer im DOM, damit Screenreader neue Meldungen vorlesen. -->
-	<div class="live-status" role="status">
-		<p v-if="message" class="live-status__message" :class="{ 'is-offline': !store.online }">
-			<span class="live-status__dot" aria-hidden="true"></span>
+	<div
+		class="live-status"
+		role="status"
+	>
+		<p
+			v-if="message"
+			class="live-status__message"
+			:class="{ 'is-offline': !store.online }"
+		>
+			<span
+				class="live-status__dot"
+				aria-hidden="true"
+			/>
 			{{ message }}
 		</p>
 	</div>

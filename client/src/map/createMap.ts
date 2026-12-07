@@ -1,15 +1,18 @@
-import Map from 'ol/Map'
-import View from 'ol/View'
-import Zoom from 'ol/control/Zoom'
 import type { Options as ZoomOptions } from 'ol/control/Zoom'
+
 import { defaults as defaultControls } from 'ol/control/defaults'
+import Zoom from 'ol/control/Zoom'
 import TileLayer from 'ol/layer/Tile'
-import TileWMS from 'ol/source/TileWMS'
+import Map from 'ol/Map'
 import { fromLonLat } from 'ol/proj'
-import { createPlayerLayer } from './playerLayer'
+import TileWMS from 'ol/source/TileWMS'
+import View from 'ol/View'
+
 import type { PlayerLayer } from './playerLayer'
-import { createRegionOutline } from './regionOutline'
 import type { RegionOutline } from './regionOutline'
+
+import { createPlayerLayer } from './playerLayer'
+import { createRegionOutline } from './regionOutline'
 
 const basemap = new TileLayer({
 	source: new TileWMS({
@@ -20,7 +23,7 @@ const basemap = new TileLayer({
 })
 
 /** Plus- bzw. Minus-Symbol; rein dekorativ, den Namen trägt der Button. OpenLayers erwartet ein HTML-Element. */
-function icon(withVerticalBar: boolean): HTMLElement {
+function icon (withVerticalBar: boolean): HTMLElement {
 	const wrapper = document.createElement('span')
 	wrapper.setAttribute('aria-hidden', 'true')
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -38,7 +41,7 @@ function icon(withVerticalBar: boolean): HTMLElement {
  * („Zoom in, Schalter, Zoom in“).
  */
 class MapZoom extends Zoom {
-	constructor(options: ZoomOptions) {
+	constructor (options: ZoomOptions) {
 		super(options)
 		for (const button of this.element?.querySelectorAll('button') ?? []) {
 			button.setAttribute('aria-label', button.title)
@@ -48,7 +51,7 @@ class MapZoom extends Zoom {
 }
 
 /** Zoom-Buttons oben rechts im Stil der Icon-Buttons (Aussehen in main.css, Klasse `map-zoom`). */
-function createZoomControl(): Zoom {
+function createZoomControl (): Zoom {
 	return new MapZoom({
 		className: 'map-zoom',
 		zoomInLabel: icon(true),
@@ -59,7 +62,7 @@ function createZoomControl(): Zoom {
 }
 
 /** Erzeugt die Karte ohne Ziel-Element, das Ziel setzt useOlMap mit `map.setTarget(...)`. */
-export function createMap(): { map: Map; regions: RegionOutline; players: PlayerLayer } {
+export function createMap (): { map: Map; regions: RegionOutline; players: PlayerLayer } {
 	const regions = createRegionOutline()
 	const players = createPlayerLayer()
 	const map = new Map({

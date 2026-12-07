@@ -1,15 +1,17 @@
-import Feature from 'ol/Feature'
-import type Map from 'ol/Map'
+import type { Player, PositionInput } from '@shared/types'
 import type { Coordinate } from 'ol/coordinate'
+import type Map from 'ol/Map'
+import type { Pixel } from 'ol/pixel'
+
+import Feature from 'ol/Feature'
 import Circle from 'ol/geom/Circle'
 import Point from 'ol/geom/Point'
 import LayerGroup from 'ol/layer/Group'
 import VectorLayer from 'ol/layer/Vector'
-import type { Pixel } from 'ol/pixel'
 import { fromLonLat } from 'ol/proj'
 import Cluster from 'ol/source/Cluster'
 import VectorSource from 'ol/source/Vector'
-import type { Player, PositionInput } from '@shared/types'
+
 import { prefersReducedMotion } from './motion'
 import { clusterMembers, createPlayerStyles } from './playerStyles'
 import { readMapColors } from './tokens'
@@ -53,20 +55,20 @@ export interface PlayerLayer {
 	dispose(): void
 }
 
-function toMap(position: { lat: number; lng: number }): Coordinate {
+function toMap (position: { lat: number; lng: number }): Coordinate {
 	return fromLonLat([position.lng, position.lat])
 }
 
-function lerp(from: Coordinate, to: Coordinate, t: number): Coordinate {
-	return [from[0]! + (to[0]! - from[0]!) * t, from[1]! + (to[1]! - from[1]!) * t]
+function lerp ([fromX = 0, fromY = 0]: Coordinate, [toX = 0, toY = 0]: Coordinate, t: number): Coordinate {
+	return [fromX + (toX - fromX) * t, fromY + (toY - fromY) * t]
 }
 
-function distance(a: Coordinate, b: Coordinate): number {
-	return Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)
+function distance ([ax = 0, ay = 0]: Coordinate, [bx = 0, by = 0]: Coordinate): number {
+	return Math.hypot(bx - ax, by - ay)
 }
 
 /** Layer mit allen Spieler-Markern, inklusive Animation, Ausgrauen inaktiver Spieler und Clustern. */
-export function createPlayerLayer(): PlayerLayer {
+export function createPlayerLayer (): PlayerLayer {
 	const styles = createPlayerStyles(readMapColors())
 	/** Alle Spieler-Marker inklusive des eigenen; die Animation bewegt deren Geometrien. */
 	const source = new VectorSource<Feature<Point>>()
@@ -89,18 +91,18 @@ export function createPlayerLayer(): PlayerLayer {
 	let focusedId: string | null = null
 	let frame: number | null = null
 
-	function drawnCoordinate(track: Track): Coordinate {
+	function drawnCoordinate (track: Track): Coordinate {
 		return track.feature.getGeometry()?.getCoordinates() ?? track.to
 	}
 
-	function place(track: Track, coordinate: Coordinate): void {
+	function place (track: Track, coordinate: Coordinate): void {
 		track.feature.getGeometry()?.setCoordinates(coordinate)
 		if (track.feature.getId() === SELF_ID) {
 			accuracy?.getGeometry()?.setCenter(coordinate)
 		}
 	}
 
-	function animate(): void {
+	function animate (): void {
 		const now = performance.now()
 		let moving = false
 		for (const track of tracks.values()) {
@@ -114,7 +116,7 @@ export function createPlayerLayer(): PlayerLayer {
 	}
 
 	/** Neues Ziel: von der gerade gezeichneten Stelle aus, Dauer = Zeit seit dem letzten Update. */
-	function moveTo(track: Track, target: Coordinate): void {
+	function moveTo (track: Track, target: Coordinate): void {
 		const now = performance.now()
 		const current = drawnCoordinate(track)
 		const duration = Math.min(Math.max(now - track.lastUpdate, MIN_ANIMATION_MS), MAX_ANIMATION_MS)
@@ -134,7 +136,7 @@ export function createPlayerLayer(): PlayerLayer {
 	}
 
 	/** Track anlegen; das erste Update erscheint ohne Animation. */
-	function createTrack(id: string, coordinate: Coordinate, props: Record<string, unknown>): Track {
+	function createTrack (id: string, coordinate: Coordinate, props: Record<string, unknown>): Track {
 		const feature = new Feature<Point>({ geometry: new Point(coordinate), ...props })
 		feature.setId(id)
 		feature.set('focused', isFocused(id))
@@ -153,7 +155,7 @@ export function createPlayerLayer(): PlayerLayer {
 		return track
 	}
 
-	function removeTrack(id: string): void {
+	function removeTrack (id: string): void {
 		const track = tracks.get(id)
 		if (track) {
 			source.removeFeature(track.feature)
@@ -161,11 +163,11 @@ export function createPlayerLayer(): PlayerLayer {
 		}
 	}
 
-	function isFocused(featureId: string): boolean {
+	function isFocused (featureId: string): boolean {
 		return focusedId !== null && (featureId === focusedId || (featureId === SELF_ID && focusedId === ownId))
 	}
 
-	function setPlayers(players: Player[], nextOwnId: string | null, staleIds: ReadonlySet<string>): void {
+	function setPlayers (players: Player[], nextOwnId: string | null, staleIds: ReadonlySet<string>): void {
 		ownId = nextOwnId
 		const seen = new Set<string>()
 		for (const player of players) {
@@ -184,14 +186,15 @@ export function createPlayerLayer(): PlayerLayer {
 			track.feature.set('name', player.name)
 			track.feature.set('stale', staleIds.has(player.id))
 		}
-		for (const id of [...tracks.keys()]) {
+		// Löschen während der Iteration ist bei einer Map erlaubt, eine Kopie der Schlüssel ist nicht nötig.
+		for (const id of tracks.keys()) {
 			if (id !== SELF_ID && !seen.has(id)) {
 				removeTrack(id)
 			}
 		}
 	}
 
-	function setSelf(position: PositionInput | null, name: string | null): void {
+	function setSelf (position: PositionInput | null, name: string | null): void {
 		if (position === null) {
 			removeTrack(SELF_ID)
 			if (accuracy) {
@@ -201,12 +204,12 @@ export function createPlayerLayer(): PlayerLayer {
 			return
 		}
 		const target = toMap(position)
-		const track = tracks.get(SELF_ID)
+		let track = tracks.get(SELF_ID)
 		if (track) {
 			moveTo(track, target)
 			track.feature.set('name', name ?? '')
 		} else {
-			createTrack(SELF_ID, target, { kind: 'self', name: name ?? '' })
+			track = createTrack(SELF_ID, target, { kind: 'self', name: name ?? '' })
 		}
 
 		// Genauigkeitskreis: Web Mercator dehnt Entfernungen um 1 / cos(Breite)
@@ -219,7 +222,7 @@ export function createPlayerLayer(): PlayerLayer {
 			return
 		}
 		const radius = accuracyMeters / Math.cos((position.lat * Math.PI) / 180)
-		const center = drawnCoordinate(tracks.get(SELF_ID)!)
+		const center = drawnCoordinate(track)
 		if (accuracy) {
 			accuracy.getGeometry()?.setRadius(radius)
 		} else {
@@ -228,7 +231,7 @@ export function createPlayerLayer(): PlayerLayer {
 		}
 	}
 
-	function setFocused(id: string | null): void {
+	function setFocused (id: string | null): void {
 		focusedId = id
 		for (const [featureId, track] of tracks) {
 			track.feature.set('focused', isFocused(featureId))
@@ -236,7 +239,7 @@ export function createPlayerLayer(): PlayerLayer {
 	}
 
 	/** Spieler-id eines Markers; der eigene Marker hat die feste Feature-id `self`. */
-	function playerIdOf(feature: Feature): string | null {
+	function playerIdOf (feature: Feature): string | null {
 		const id = feature.getId()
 		if (typeof id !== 'string') {
 			return null
@@ -244,7 +247,7 @@ export function createPlayerLayer(): PlayerLayer {
 		return id === SELF_ID ? ownId : id
 	}
 
-	function markerAt(map: Map, pixel: Pixel): MarkerHit | null {
+	function markerAt (map: Map, pixel: Pixel): MarkerHit | null {
 		const hit = map.forEachFeatureAtPixel(
 			pixel,
 			(feature, hitLayer): MarkerHit | undefined => {
@@ -272,19 +275,19 @@ export function createPlayerLayer(): PlayerLayer {
 		return hit ?? null
 	}
 
-	function coordinateOf(playerId: string): Coordinate | null {
+	function coordinateOf (playerId: string): Coordinate | null {
 		const track = tracks.get(playerId === ownId ? SELF_ID : playerId)
 		return track ? [...track.to] : null
 	}
 
-	function refreshColors(): void {
+	function refreshColors (): void {
 		const next = createPlayerStyles(readMapColors())
 		accuracyLayer.setStyle(next.accuracy)
 		clusterLayer.setStyle(next.cluster)
 		focusLayer.setStyle(next.focused)
 	}
 
-	function dispose(): void {
+	function dispose (): void {
 		if (frame !== null) {
 			cancelAnimationFrame(frame)
 			frame = null

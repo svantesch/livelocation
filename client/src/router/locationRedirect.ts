@@ -1,4 +1,5 @@
 import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
+
 import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 import { usePlayerStore } from '@/stores/playerStore'
 
@@ -6,7 +7,7 @@ import { usePlayerStore } from '@/stores/playerStore'
  * Wohin muss umgeleitet werden, damit Route und Standortstatus zusammenpassen?
  * Gemeinsam genutzt vom Router-Guard (beim Navigieren) und vom watch in App.vue (bei Statusänderung).
  */
-export function locationRedirect(to: RouteLocationNormalized): RouteLocationRaw | undefined {
+export function locationRedirect (to: RouteLocationNormalized): RouteLocationRaw | undefined {
 	const permission = useLocationPermissionStore()
 	const player = usePlayerStore()
 	const canShowMap = permission.status === 'granted' && player.ownId !== null

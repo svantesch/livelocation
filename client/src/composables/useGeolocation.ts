@@ -1,11 +1,13 @@
-import { onScopeDispose, ref, watch } from 'vue'
-import type { Ref } from 'vue'
 import type { PositionInput } from '@shared/types'
+import type { Ref } from 'vue'
+
+import { onScopeDispose, ref, watch } from 'vue'
+
 import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 
 const OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
 
-function orNull(value: number | null): number | null {
+function orNull (value: number | null): number | null {
 	return value === null || Number.isNaN(value) ? null : value
 }
 
@@ -14,12 +16,12 @@ function orNull(value: number | null): number | null {
  * Jeder Aufruf startet einen eigenen GPS-Watch, deshalb nur an einer Stelle (MapView) aufrufen
  * und `position` von dort weiterreichen.
  */
-export function useGeolocation(): { position: Ref<PositionInput | null> } {
+export function useGeolocation (): { position: Ref<PositionInput | null> } {
 	const permission = useLocationPermissionStore()
 	const position = ref<PositionInput | null>(null)
 	let watchId: number | null = null
 
-	function onSuccess({ coords }: GeolocationPosition): void {
+	function onSuccess ({ coords }: GeolocationPosition): void {
 		position.value = {
 			lat: coords.latitude,
 			lng: coords.longitude,
@@ -31,7 +33,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 		permission.setStatus('granted')
 	}
 
-	function onError(error: GeolocationPositionError): void {
+	function onError (error: GeolocationPositionError): void {
 		if (error.code === error.PERMISSION_DENIED) {
 			stop()
 			position.value = null
@@ -45,7 +47,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 		}
 	}
 
-	function start(): void {
+	function start (): void {
 		// watchPosition gibt die id synchron zurück, bevor ein Callback läuft. Das verhindert einen Doppelstart.
 		// Im Hintergrund nicht orten, das spart Akku.
 		if (watchId !== null || document.visibilityState === 'hidden') {
@@ -54,7 +56,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 		watchId = navigator.geolocation.watchPosition(onSuccess, onError, OPTIONS)
 	}
 
-	function stop(): void {
+	function stop (): void {
 		if (watchId !== null) {
 			navigator.geolocation.clearWatch(watchId)
 			watchId = null
@@ -75,7 +77,7 @@ export function useGeolocation(): { position: Ref<PositionInput | null> } {
 	)
 
 	// Tab im Hintergrund: Ortung pausieren, beim Zurückkommen wieder starten.
-	function onVisibilityChange(): void {
+	function onVisibilityChange (): void {
 		if (document.visibilityState === 'hidden') {
 			stop()
 		} else if (permission.status !== 'denied') {

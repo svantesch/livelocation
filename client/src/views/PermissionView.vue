@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import StatusScreen from '@/components/StatusScreen.vue'
+
 import { ApiError } from '@/api/players'
+import StatusScreen from '@/components/StatusScreen.vue'
 import { useLocationPermissionStore } from '@/stores/locationPermissionStore'
 import { usePlayerStore } from '@/stores/playerStore'
 import { loadLastName } from '@/utils/savedSession'
@@ -15,7 +16,7 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 
 // Die Navigation zur Karte übernimmt der watch in App.vue, sobald Freigabe und Beitritt da sind.
-async function share(): Promise<void> {
+async function share (): Promise<void> {
 	error.value = null
 	busy.value = true
 	// Standortabfrage zuerst und direkt im Handler starten (Safari braucht die Nutzergeste).
@@ -32,7 +33,7 @@ async function share(): Promise<void> {
 	}
 }
 
-async function retry(): Promise<void> {
+async function retry (): Promise<void> {
 	busy.value = true
 	await permission.request()
 	busy.value = false
@@ -40,15 +41,27 @@ async function retry(): Promise<void> {
 </script>
 
 <template>
-	<StatusScreen v-if="permission.status === 'denied'" title="Location blocked" tone="hl">
+	<StatusScreen
+		v-if="permission.status === 'denied'"
+		title="Location blocked"
+		tone="hl"
+	>
 		<template #lead>
 			Your browser isn’t sharing your location. Without your own location you can’t see the
 			others. Once you’ve declined, the browser won’t ask again, so you have to change the
 			permission yourself.
 		</template>
 
-		<section class="steps" aria-labelledby="steps-title">
-			<h2 id="steps-title" class="section-label">How to allow location access</h2>
+		<section
+			class="steps"
+			aria-labelledby="steps-title"
+		>
+			<h2
+				id="steps-title"
+				class="section-label"
+			>
+				How to allow location access
+			</h2>
 			<ol class="steps__list">
 				<li>Tap the lock or settings icon next to the address in the address bar.</li>
 				<li>Set “Location” to “Allow”.</li>
@@ -56,19 +69,34 @@ async function retry(): Promise<void> {
 			</ol>
 		</section>
 
-		<button class="button-primary" type="button" :disabled="busy" @click="retry">
+		<button
+			class="button-primary"
+			type="button"
+			:disabled="busy"
+			@click="retry"
+		>
 			{{ busy ? 'Checking …' : 'Try again' }}
 		</button>
 	</StatusScreen>
 
-	<StatusScreen v-else title="Share your location live" tone="accent">
+	<StatusScreen
+		v-else
+		title="Share your location live"
+		tone="accent"
+	>
 		<template #lead>
 			You’ll see the other players on the map as soon as you share your own location.
 		</template>
 
-		<form class="join" @submit.prevent="share">
+		<form
+			class="join"
+			@submit.prevent="share"
+		>
 			<div class="field">
-				<label for="display-name" class="field__label">Display name</label>
+				<label
+					for="display-name"
+					class="field__label"
+				>Display name</label>
 				<input
 					id="display-name"
 					v-model="name"
@@ -81,18 +109,38 @@ async function retry(): Promise<void> {
 					:disabled="busy || player.ownId !== null"
 					aria-describedby="display-name-hint"
 					:aria-invalid="error !== null"
-				/>
-				<p id="display-name-hint" class="hint">This is how others see you, 1 to 30 characters.</p>
-				<p v-if="error" class="field__error" role="alert">{{ error }}</p>
+				>
+				<p
+					id="display-name-hint"
+					class="hint"
+				>
+					This is how others see you, 1 to 30 characters.
+				</p>
+				<p
+					v-if="error"
+					class="field__error"
+					role="alert"
+				>
+					{{ error }}
+				</p>
 			</div>
 
-			<button class="button-primary" type="submit" :disabled="busy">
+			<button
+				class="button-primary"
+				type="submit"
+				:disabled="busy"
+			>
 				{{ busy ? 'Sharing …' : 'Share location' }}
 			</button>
 		</form>
 
 		<section aria-labelledby="facts-title">
-			<h2 id="facts-title" class="section-label">Good to know</h2>
+			<h2
+				id="facts-title"
+				class="section-label"
+			>
+				Good to know
+			</h2>
 			<ul class="facts">
 				<li>Your location is shared while this page is open.</li>
 				<li>Only people who share their location can see the others.</li>
