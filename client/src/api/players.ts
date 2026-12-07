@@ -18,7 +18,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
 	if (!response.ok) {
 		// Der Server antwortet bei Fehlern mit { error: string }
 		const body: { error?: string } | null = await response.json().catch(() => null)
-		throw new ApiError(response.status, body?.error ?? `Fehler ${response.status}`)
+		throw new ApiError(response.status, body?.error ?? `Error ${response.status}`)
 	}
 	return response
 }

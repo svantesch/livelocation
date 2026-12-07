@@ -1,29 +1,29 @@
-/** Anzeige-Formate auf Deutsch. Fehlende Werte werden zu „–“. */
+/** Anzeige-Formate auf Englisch. Fehlende Werte werden zu „–“. */
 
 const MISSING = '–'
 
-const integer = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
-const degrees = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 5, maximumFractionDigits: 5 })
+const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const degrees = new Intl.NumberFormat('en-US', { minimumFractionDigits: 5, maximumFractionDigits: 5 })
 
 /** Name oder „–“ */
 export function formatName(name: string | null | undefined): string {
 	return name ?? MISSING
 }
 
-/** „vor 3 s“, „vor 4 Min“, „vor 2 Std“ */
+/** „3 s ago“, „4 min ago“, „2 h ago“ */
 export function formatAge(ms: number | null): string {
 	if (ms === null) {
 		return MISSING
 	}
 	const seconds = Math.floor(ms / 1000)
 	if (seconds < 60) {
-		return `vor ${seconds} s`
+		return `${seconds} s ago`
 	}
 	const minutes = Math.floor(seconds / 60)
 	if (minutes < 60) {
-		return `vor ${minutes} Min`
+		return `${minutes} min ago`
 	}
-	return `vor ${Math.floor(minutes / 60)} Std`
+	return `${Math.floor(minutes / 60)} h ago`
 }
 
 /** Meter pro Sekunde als „4 km/h“ */
@@ -36,10 +36,10 @@ export function formatAccuracy(meters: number | null): string {
 	return meters === null ? MISSING : `±${integer.format(meters)} m`
 }
 
-/** Breite und Länge getrennt, z. B. „54,32133° N“ und „10,13489° O“. */
+/** Breite und Länge getrennt, z. B. „54.32133° N“ und „10.13489° E“. */
 export function formatCoordinates(lat: number, lng: number): { lat: string; lng: string } {
 	return {
 		lat: `${degrees.format(Math.abs(lat))}° ${lat < 0 ? 'S' : 'N'}`,
-		lng: `${degrees.format(Math.abs(lng))}° ${lng < 0 ? 'W' : 'O'}`,
+		lng: `${degrees.format(Math.abs(lng))}° ${lng < 0 ? 'W' : 'E'}`,
 	}
 }

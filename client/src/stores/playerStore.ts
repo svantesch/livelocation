@@ -137,7 +137,7 @@ export const usePlayerStore = defineStore('player', () => {
 			.sort(
 				(a, b) =>
 					Number(b.live) - Number(a.live) ||
-					a.name.localeCompare(b.name, 'de') ||
+					a.name.localeCompare(b.name, 'en') ||
 					a.id.localeCompare(b.id),
 			),
 	)

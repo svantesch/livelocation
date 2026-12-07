@@ -96,7 +96,7 @@ export function createPlayerStyles(colors: MapColors): PlayerStyles {
 			const fill = kind === 'self' ? colors.accent : stale ? colors.surface : colors.hl
 			return new Style({
 				image: dot(22, fill, colors.ink, 3),
-				text: label(kind === 'self' ? `${name} (Du)` : name, LABEL_FONT, colors.surface, colors.ink, colors.ink),
+				text: label(kind === 'self' ? `${name} (You)` : name, LABEL_FONT, colors.surface, colors.ink, colors.ink),
 				zIndex: 4,
 			})
 		}
@@ -104,7 +104,7 @@ export function createPlayerStyles(colors: MapColors): PlayerStyles {
 			return new Style({
 				image: dot(22, colors.accent, colors.ink, 4),
 				// Der eigene Name wird nie ausgeblendet, die anderen weichen ihm aus.
-				text: label(`${name} (Du)`, SELF_LABEL_FONT, colors.onAccent, colors.accent, colors.ink, 'obstacle'),
+				text: label(`${name} (You)`, SELF_LABEL_FONT, colors.onAccent, colors.accent, colors.ink, 'obstacle'),
 				zIndex: 3,
 			})
 		}

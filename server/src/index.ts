@@ -19,14 +19,14 @@ app.use("/api/players", playersRouter);
 
 // Unbekannte API-Pfade liefern JSON statt der Frontend-Startseite.
 app.use("/api", (_request, response) => {
-  response.status(404).json({ error: "Nicht gefunden" });
+  response.status(404).json({ error: "Not found" });
 });
 
 const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (typeof error === "object" && error !== null && "status" in error) {
     const { status } = error;
     if (typeof status === "number" && status >= 400 && status < 500) {
-      response.status(status).json({ error: "Ungültige Anfrage" });
+      response.status(status).json({ error: "Invalid request" });
       return;
     }
   }
@@ -46,7 +46,7 @@ if (existsSync(clientDist)) {
 }
 
 app.listen(port, () => {
-  console.log(`Server läuft auf http://localhost:${port}`);
+  console.log(`Server running at http://localhost:${port}`);
 });
 
 startCleanup();

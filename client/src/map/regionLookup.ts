@@ -75,7 +75,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** GeoJSON-Antwort typsicher lesen; Features ohne Namen werden übersprungen. */
 function readAreas(body: unknown): Area[] {
 	if (!isRecord(body) || !Array.isArray(body.features)) {
-		throw new Error('Unerwartete Antwort des WFS')
+		throw new Error('Unexpected WFS response')
 	}
 	const features: unknown[] = body.features
 	return features.flatMap((feature): Area[] => {

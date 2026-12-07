@@ -40,12 +40,12 @@ const coordinates = computed(() => (entry.value ? formatCoordinates(entry.value.
 /** Warum kein Spieler angezeigt wird. */
 const missingMessage = computed(() => {
 	if (store.paused) {
-		return 'Gerade keine Daten, weil dein Standort nicht übertragen wird.'
+		return 'No data right now because your location isn’t being sent.'
 	}
 	if (!store.loaded) {
-		return 'Daten werden geladen …'
+		return 'Loading data …'
 	}
-	return 'Dieser Spieler ist nicht mehr im Spiel.'
+	return 'This player is no longer in the game.'
 })
 
 // Beim Öffnen und beim Wechsel zu einem anderen Spieler den Titel fokussieren,
@@ -77,15 +77,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 		<header class="player-detail__head">
 			<div class="player-detail__heading">
 				<h2 id="player-detail-title" ref="title" class="player-detail__title" tabindex="-1">
-					<template v-if="entry">{{ entry.isSelf ? `${entry.name} (Du)` : entry.name }}</template>
-					<template v-else>Spieler</template>
+					<template v-if="entry">{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}</template>
+					<template v-else>Player</template>
 				</h2>
 				<p v-if="entry" class="player-detail__status">
 					<span class="player-detail__dot" :class="{ 'is-inactive': !entry.live }" aria-hidden="true"></span>
-					{{ entry.live ? 'Live' : 'Inaktiv' }} · aktualisiert {{ formatAge(entry.ageMs) }}
+					{{ entry.live ? 'Live' : 'Inactive' }} · updated {{ formatAge(entry.ageMs) }}
 				</p>
 			</div>
-			<button type="button" class="icon-button" aria-label="Details schließen" @click="closePlayer">
+			<button type="button" class="icon-button" aria-label="Close details" @click="closePlayer">
 				<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
 					<path d="M6 6l12 12M18 6L6 18" />
 				</svg>
@@ -95,26 +95,26 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 		<template v-if="entry && coordinates">
 			<dl class="facts">
 				<div class="fact">
-					<dt>Bundesland</dt>
+					<dt>State</dt>
 					<dd>{{ formatName(entry.region?.state) }}</dd>
 				</div>
 				<div class="fact">
-					<dt>Gemeinde</dt>
+					<dt>Municipality</dt>
 					<dd>{{ formatName(entry.region?.municipality) }}</dd>
 				</div>
 				<div class="fact fact--wide">
-					<dt>Koordinaten</dt>
+					<dt>Coordinates</dt>
 					<dd class="fact__coordinates">
 						<span>{{ coordinates.lat }}</span>
 						<span>{{ coordinates.lng }}</span>
 					</dd>
 				</div>
 				<div class="fact">
-					<dt>Geschwindigkeit</dt>
+					<dt>Speed</dt>
 					<dd>{{ formatSpeed(entry.speed) }}</dd>
 				</div>
 				<div class="fact">
-					<dt>Genauigkeit</dt>
+					<dt>Accuracy</dt>
 					<dd>{{ formatAccuracy(entry.accuracy) }}</dd>
 				</div>
 			</dl>
@@ -125,7 +125,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 				class="button-primary player-detail__center"
 				@click="mapControls.centerOnPlayer(entry.id)"
 			>
-				Auf Karte zentrieren
+				Center on map
 			</button>
 		</template>
 

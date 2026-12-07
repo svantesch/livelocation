@@ -48,8 +48,8 @@ function createZoomControl(): Zoom {
 		className: 'map-zoom',
 		zoomInLabel: icon(true),
 		zoomOutLabel: icon(false),
-		zoomInTipLabel: 'Hineinzoomen',
-		zoomOutTipLabel: 'Herauszoomen',
+		zoomInTipLabel: 'Zoom in',
+		zoomOutTipLabel: 'Zoom out',
 	})
 }
 

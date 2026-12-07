@@ -22,7 +22,7 @@ interface TokenRequest {
 function authenticate(request: TokenRequest, response: Response): string | undefined {
 	const id = playerIdForToken(request.header('X-Player-Token'))
 	if (id === undefined) {
-		response.status(401).json({ error: 'Unbekanntes oder fehlendes Token, bitte neu beitreten' })
+		response.status(401).json({ error: 'Unknown or missing token, please join again' })
 	}
 	return id
 }
@@ -34,7 +34,7 @@ function requireSharing(request: TokenRequest, response: Response, next: NextFun
 		return
 	}
 	if (!isSharing(id)) {
-		response.status(403).json({ error: 'Position teilen, um andere Spieler zu sehen' })
+		response.status(403).json({ error: 'Share your position to see other players' })
 		return
 	}
 	next()
@@ -47,7 +47,7 @@ playersRouter.get('/', requireSharing, (_request, response) => {
 playersRouter.post('/', (request, response) => {
 	const name = readName(request.body)
 	if (!name) {
-		response.status(400).json({ error: 'name muss 1 bis 30 Zeichen lang sein' })
+		response.status(400).json({ error: 'name must be 1 to 30 characters long' })
 		return
 	}
 	response.status(201).json(addPlayer(name))
@@ -61,7 +61,7 @@ playersRouter.put('/me/position', (request, response) => {
 		return
 	}
 	if (!isPositionInput(request.body)) {
-		response.status(400).json({ error: 'Ungültige Position: lat/lng außerhalb des Bereichs oder Zusatzwerte bzw. region fehlerhaft' })
+		response.status(400).json({ error: 'Invalid position: lat/lng out of range or invalid extra values or region' })
 		return
 	}
 	response.json(updatePosition(id, request.body))
@@ -79,7 +79,7 @@ playersRouter.delete('/me', (request, response) => {
 playersRouter.get('/:id', requireSharing, (request, response) => {
 	const player = getPlayer(request.params.id)
 	if (!player) {
-		response.status(404).json({ error: 'Spieler nicht gefunden' })
+		response.status(404).json({ error: 'Player not found' })
 		return
 	}
 	response.json(player)

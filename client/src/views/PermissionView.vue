@@ -26,7 +26,7 @@ async function share(): Promise<void> {
 		error.value =
 			caught instanceof ApiError
 				? caught.message
-				: 'Server nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.'
+				: 'Can’t reach the server. Check your connection and try again.'
 	} finally {
 		busy.value = false
 	}
@@ -40,35 +40,35 @@ async function retry(): Promise<void> {
 </script>
 
 <template>
-	<StatusScreen v-if="permission.status === 'denied'" title="Standort blockiert" tone="hl">
+	<StatusScreen v-if="permission.status === 'denied'" title="Location blocked" tone="hl">
 		<template #lead>
-			Dein Browser gibt den Standort nicht frei. Ohne eigenen Standort kannst du die anderen
-			nicht sehen. Nach einer Ablehnung fragt der Browser nicht erneut, du musst die Freigabe
-			selbst ändern.
+			Your browser isn’t sharing your location. Without your own location you can’t see the
+			others. Once you’ve declined, the browser won’t ask again, so you have to change the
+			permission yourself.
 		</template>
 
 		<section class="steps" aria-labelledby="steps-title">
-			<h2 id="steps-title" class="section-label">So gibst du den Standort frei</h2>
+			<h2 id="steps-title" class="section-label">How to allow location access</h2>
 			<ol class="steps__list">
-				<li>Tippe in der Adressleiste auf das Schloss- oder Einstellungssymbol neben der Adresse.</li>
-				<li>Stelle „Standort“ auf „Erlauben“.</li>
-				<li>Komm hierher zurück und tippe auf „Erneut versuchen“.</li>
+				<li>Tap the lock or settings icon next to the address in the address bar.</li>
+				<li>Set “Location” to “Allow”.</li>
+				<li>Come back here and tap “Try again”.</li>
 			</ol>
 		</section>
 
 		<button class="button-primary" type="button" :disabled="busy" @click="retry">
-			{{ busy ? 'Wird geprüft …' : 'Erneut versuchen' }}
+			{{ busy ? 'Checking …' : 'Try again' }}
 		</button>
 	</StatusScreen>
 
-	<StatusScreen v-else title="Standort live teilen" tone="accent">
+	<StatusScreen v-else title="Share your location live" tone="accent">
 		<template #lead>
-			Du siehst die anderen Spieler auf der Karte, sobald du deinen eigenen Standort teilst.
+			You’ll see the other players on the map as soon as you share your own location.
 		</template>
 
 		<form class="join" @submit.prevent="share">
 			<div class="field">
-				<label for="display-name" class="field__label">Anzeigename</label>
+				<label for="display-name" class="field__label">Display name</label>
 				<input
 					id="display-name"
 					v-model="name"
@@ -82,20 +82,20 @@ async function retry(): Promise<void> {
 					aria-describedby="display-name-hint"
 					:aria-invalid="error !== null"
 				/>
-				<p id="display-name-hint" class="hint">So sehen dich die anderen, 1 bis 30 Zeichen.</p>
+				<p id="display-name-hint" class="hint">This is how others see you, 1 to 30 characters.</p>
 				<p v-if="error" class="field__error" role="alert">{{ error }}</p>
 			</div>
 
 			<button class="button-primary" type="submit" :disabled="busy">
-				{{ busy ? 'Wird freigegeben …' : 'Standort freigeben' }}
+				{{ busy ? 'Sharing …' : 'Share location' }}
 			</button>
 		</form>
 
 		<section aria-labelledby="facts-title">
-			<h2 id="facts-title" class="section-label">Gut zu wissen</h2>
+			<h2 id="facts-title" class="section-label">Good to know</h2>
 			<ul class="facts">
-				<li>Dein Standort wird übertragen, solange die Seite geöffnet ist.</li>
-				<li>Nur wer selbst teilt, sieht die anderen.</li>
+				<li>Your location is shared while this page is open.</li>
+				<li>Only people who share their location can see the others.</li>
 			</ul>
 		</section>
 	</StatusScreen>

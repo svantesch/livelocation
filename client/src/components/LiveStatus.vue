@@ -6,10 +6,10 @@ const store = usePlayerStore()
 
 const message = computed(() => {
 	if (!store.online) {
-		return 'Keine Verbindung zum Server. Neuer Versuch läuft …'
+		return 'No connection to the server. Retrying …'
 	}
 	if (store.paused) {
-		return 'Dein Standort wurde 30 Sekunden lang nicht übertragen, deshalb siehst du die anderen gerade nicht.'
+		return 'Your location hasn’t been sent for 30 seconds, so you can’t see the others right now.'
 	}
 	return null
 })

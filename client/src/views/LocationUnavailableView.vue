@@ -11,21 +11,21 @@ function retry(): void {
 </script>
 
 <template>
-	<StatusScreen title="Standort nicht verfügbar" tone="raised">
+	<StatusScreen title="Location unavailable" tone="raised">
 		<template #lead>
-			Die Freigabe ist erteilt, aber dein Gerät konnte keinen Standort ermitteln.
+			Permission is granted, but your device couldn’t determine a location.
 		</template>
 
 		<section aria-labelledby="checks-title">
-			<h2 id="checks-title" class="section-label">Das hilft meistens</h2>
+			<h2 id="checks-title" class="section-label">What usually helps</h2>
 			<ul class="checks">
-				<li>Ortungsdienste in den Geräteeinstellungen einschalten.</li>
-				<li>Nach draußen oder ans Fenster gehen, damit das GPS Empfang hat.</li>
-				<li>WLAN eingeschaltet lassen, das verbessert die Ortung in Gebäuden.</li>
+				<li>Turn on location services in your device settings.</li>
+				<li>Go outside or near a window so GPS gets a signal.</li>
+				<li>Keep Wi-Fi on, it improves location indoors.</li>
 			</ul>
 		</section>
 
-		<button class="button-primary" type="button" @click="retry">Erneut versuchen</button>
+		<button class="button-primary" type="button" @click="retry">Try again</button>
 	</StatusScreen>
 </template>
 

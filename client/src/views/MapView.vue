@@ -29,13 +29,13 @@ const appTitle = useTemplateRef<HTMLElement>('appTitle')
 usePageHeading(appTitle, () => {
 	const id = route.params.playerId
 	if (route.name !== 'player-detail' || typeof id !== 'string') {
-		return 'Karte'
+		return 'Map'
 	}
 	const entry = playerStore.entryById(id)
 	if (!entry) {
-		return 'Spieler'
+		return 'Player'
 	}
-	return entry.isSelf ? `${entry.name} (Du)` : entry.name
+	return entry.isSelf ? `${entry.name} (You)` : entry.name
 })
 
 /** Sprunglink: direkt auf die Karte, ohne Hash in der URL (der Router soll davon nichts merken). */
@@ -67,12 +67,12 @@ function toggleList(): void {
 		<header class="app-head">
 			<h1 id="app-title" ref="appTitle" class="app-head__title" tabindex="-1">Live Location</h1>
 		</header>
-		<a class="skip-link" href="#map" @click.prevent="focusMap">Zur Karte springen</a>
+		<a class="skip-link" href="#map" @click.prevent="focusMap">Skip to map</a>
 		<aside ref="panel" class="panel" :class="{ 'is-collapsed': listCollapsed }">
 			<button
 				type="button"
 				class="panel__grip"
-				aria-label="Personenliste"
+				aria-label="Player list"
 				:aria-expanded="!listCollapsed"
 				aria-controls="player-list"
 				@click="toggleList"
@@ -101,11 +101,11 @@ function toggleList(): void {
 				class="map"
 				tabindex="0"
 				role="application"
-				aria-label="Karte"
+				aria-label="Map"
 				aria-describedby="map-keys"
 			></div>
 			<p id="map-keys" class="map-keys">
-				Pfeiltasten verschieben die Karte, Plus und Minus zoomen. Spieler wählst du über die Personenliste.
+				Arrow keys pan the map, plus and minus zoom. Select players from the player list.
 			</p>
 		</div>
 	</main>

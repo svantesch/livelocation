@@ -50,8 +50,8 @@ watch(
 <template>
 	<section id="player-list" ref="root" class="player-list" aria-labelledby="player-list-title">
 		<header class="player-list__head">
-			<h2 id="player-list-title" ref="heading" class="section-label" tabindex="-1">Personen</h2>
-			<p class="player-list__counts">{{ store.counts.live }} live · {{ store.counts.inactive }} inaktiv</p>
+			<h2 id="player-list-title" ref="heading" class="section-label" tabindex="-1">Players</h2>
+			<p class="player-list__counts">{{ store.counts.live }} live · {{ store.counts.inactive }} inactive</p>
 		</header>
 
 		<ul class="player-list__items">
@@ -66,16 +66,16 @@ watch(
 				>
 					<span class="row__dot" aria-hidden="true"></span>
 					<span class="row__text">
-						<span class="row__name">{{ entry.isSelf ? `${entry.name} (Du)` : entry.name }}</span>
+						<span class="row__name">{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}</span>
 						<span class="row__meta">{{ formatAge(entry.ageMs) }} · {{ formatAccuracy(entry.accuracy) }}</span>
 					</span>
-					<span class="row__tag">{{ entry.live ? 'Live' : 'Inaktiv' }}</span>
+					<span class="row__tag">{{ entry.live ? 'Live' : 'Inactive' }}</span>
 				</button>
 			</li>
 		</ul>
 
 		<p v-if="store.counts.live + store.counts.inactive === 0" class="player-list__empty">
-			Noch keine anderen Spieler auf der Karte.
+			No other players on the map yet.
 		</p>
 	</section>
 </template>
