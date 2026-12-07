@@ -32,12 +32,17 @@ function icon(withVerticalBar: boolean): HTMLElement {
 	return wrapper
 }
 
-/** OpenLayers setzt an den Buttons nur `title`; DESIGN.md verlangt für Icon-Buttons ein aria-label. */
+/**
+ * OpenLayers setzt an den Buttons nur `title`; DESIGN.md verlangt für Icon-Buttons ein aria-label.
+ * Das title wird danach entfernt, sonst liest der Screenreader es als Beschreibung ein zweites Mal vor
+ * („Zoom in, Schalter, Zoom in“).
+ */
 class MapZoom extends Zoom {
 	constructor(options: ZoomOptions) {
 		super(options)
 		for (const button of this.element?.querySelectorAll('button') ?? []) {
 			button.setAttribute('aria-label', button.title)
+			button.removeAttribute('title')
 		}
 	}
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUpdate, onUpdated, useTemplateRef, watch } from 'vue'
 import { usePlayerNavigation } from '@/composables/usePlayerNavigation'
 import { usePlayerFocusStore } from '@/stores/playerFocusStore'
 import { usePlayerStore } from '@/stores/playerStore'
@@ -45,6 +45,28 @@ watch(
 		;(button && button.offsetParent !== null ? button : heading.value)?.focus()
 	},
 )
+
+// Sortiert sich die Liste um (Spieler wird live/inaktiv), verschiebt Vue die Zeilen per insertBefore.
+// Der Browser nimmt dabei der verschobenen Zeile den Fokus, er landet auf <body> und der
+// Screenreader verliert seine Stelle. Darum den Fokus nach dem Rendern wieder auf dieselbe Zeile setzen,
+// bzw. auf die Überschrift, wenn der Spieler ganz verschwunden ist.
+let focusedRowId: string | null = null
+
+onBeforeUpdate(() => {
+	const active = document.activeElement
+	focusedRowId =
+		active instanceof HTMLButtonElement && root.value?.contains(active) ? (active.dataset.playerId ?? null) : null
+})
+
+onUpdated(() => {
+	if (focusedRowId === null || document.activeElement !== document.body) {
+		return
+	}
+	const button = root.value?.querySelector<HTMLButtonElement>(
+		`button[data-player-id="${CSS.escape(focusedRowId)}"]`,
+	)
+	;(button ?? heading.value)?.focus()
+})
 </script>
 
 <template>
@@ -67,7 +89,13 @@ watch(
 					<span class="row__dot" aria-hidden="true"></span>
 					<span class="row__text">
 						<span class="row__name">{{ entry.isSelf ? `${entry.name} (You)` : entry.name }}</span>
-						<span class="row__meta">{{ formatAge(entry.ageMs) }} · {{ formatAccuracy(entry.accuracy) }}</span>
+						<!--
+							Alter und Genauigkeit ändern sich jede Sekunde. Gehörten sie zum Namen des Buttons,
+							würde der Screenreader die fokussierte Zeile ständig neu vorlesen. Die Werte stehen im Detail.
+						-->
+						<span class="row__meta" aria-hidden="true">
+							{{ formatAge(entry.ageMs) }} · {{ formatAccuracy(entry.accuracy) }}
+						</span>
 					</span>
 					<span class="row__tag">{{ entry.live ? 'Live' : 'Inactive' }}</span>
 				</button>

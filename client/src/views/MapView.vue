@@ -104,7 +104,8 @@ function toggleList(): void {
 				aria-label="Map"
 				aria-describedby="map-keys"
 			></div>
-			<p id="map-keys" class="map-keys">
+			<!-- aria-hidden: Der Screenreader bekommt den Text als Beschreibung der Karte, nicht noch einmal im Lesemodus. -->
+			<p id="map-keys" class="map-keys" aria-hidden="true">
 				Arrow keys pan the map, plus and minus zoom. Select players from the player list.
 			</p>
 		</div>
